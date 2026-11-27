@@ -1,12 +1,49 @@
-# Perguntas críticas em aberto
+# Decisões e perguntas em aberto
 
-Responda para fechar o esqueleto e consolidar os dados iniciais.
+## Decisões confirmadas pelo usuário
 
-1. **Equivalência da cota histórica:** até 2023 a UFC usa `L1` (baixa renda + escola pública, até 1,5 salário mínimo), e a partir de 2024 usa `LB_EP` (até 1 salário mínimo). Devemos incluir `L1` como `LB_EP` (`equivalencia_legacy: true`) para ter 2021–2025, ou manter apenas `LB_EP` literal (2024–2025)?
-2. **Turnos:** a Licenciatura tem Integral e Noturno em 2021/2022/2023 (no PDF de 2023 o rótulo é `Vespertino e Noturno`), mas apenas Integral em 2024/2025. Desejamos (a) manter somente os turnos oficiais encontrados, (b) mapear `Vespertino e Noturno` para `Noturno`, ou (c) ampliar o escopo para o Bacharelado?
-3. **Fonte de verdade:** confirmar precedência do XLSX do MEC sobre o PDF da UFC quando divergirem (as fontes concordaram em todas as edições testadas)?
-4. **Qual nota:** a nota exibida deve ser a da **Chamada Regular** (implementado) ou a **nota final/das demais chamadas** presente em 2021–2023?
-5. **Edições dentro do ano:** em 2021 e 2022/2023 existem duas edições por ano. O dashboard deve usar apenas a 1ª edição como série principal, a 2ª como linha tracejada, ou todas sem distinção (houve mudança de regra de cotas em 2024 e de ENEM em 2026)?
-6. **Período:** manter 2021–2025 ou incluir 2026 quando o relatório do MEC for publicado (o site da UFC já tem material de 2026, mas o relatório oficial de notas de corte ainda não foi localizado)?
-7. **Bibliotecas do frontend:** aceitar Chart.js via CDN ( simples, sem build ) ou prefere ECharts/Tabulator com arquivos vendidos no repositório para funcionar offline?
-8. **Notificações:** o pipeline deve apenas gerar um payload de issue (implementado) ou usar `GITHUB_TOKEN` para abrir a issue automaticamente quando a coleta falhar?
+1. **Cota histórica:** incluir `L1` (e demais códigos `L*`) como equivalência histórica, com aviso visual no dashboard.
+2. **Turno:** mapear `Vespertino e Noturno` para **`Integral`**. O rótulo original continua disponível em `turno_oficial` para auditoria.
+3. **Notas e modalidades:** incluir **todas** as modalidades (cotas e ampla concorrência) e **as duas colunas de nota** encontradas nos PDFs antigos.
+4. **Edições:** manter **ambas as edições por ano** e gravar o campo `semestre` no CSV da pipeline.
+5. **Período:** incluir 2026 assim que for publicado; descoberta automática implementada para novos PDFs/XLSX.
+6. **Frontend:** Chart.js aceito; React/Vue não trariam vantagem para um site sem build.
+
+## Reexplicação da pergunta 3
+
+A pergunta **não** era sobre cotas. Ela era sobre **qual dos dois números** aparece ao lado de cada cota nos PDFs de 2021–2023.
+
+Exemplo real extraído do PDF de `SISU 1º/2021`:
+
+```text
+13982 FORTALEZA CIÊNCIAS SOCIAIS LICENCIATURA INTEGRAL AC 649,56 626,74
+```
+
+- `AC` é a **modalidade** (ampla concorrência).
+- `649,56` é a nota da **Chamada Regular**.
+- `626,74` é a nota das **Demais Chamadas** (nota final após as chamadas complementares/listas de espera).
+- Em 2024 e 2025 o PDF/XLSX traz apenas um número: a Chamada Regular.
+
+Outro exemplo, agora com cota:
+
+```text
+13982 FORTALEZA CIÊNCIAS SOCIAIS LICENCIATURA INTEGRAL L1 636,30 632,98
+```
+
+- `L1` é a cota histórica (baixa renda + escola pública).
+- `636,30` = Chamada Regular.
+- `632,98` = Demais Chamadas.
+
+Como você pediu “todas”, a pipeline agora exporta:
+
+- todas as modalidades: `AC`, `LB_EP`, `LI_EP`, `LB_PPI`, `LI_PPI`, `LB_PCD`, `LI_PCD`, `LB_Q`, `LI_Q` e códigos legados `L1`, `L2`, `L5`, `L6`, `L10`, `L13`, `L14`;
+- as duas colunas: `nota_corte_chamada_regular` e `nota_corte_demais_chamadas`;
+- `nota_corte` como coluna única usada pelos gráficos, com padrão igual à Chamada Regular.
+
+Se desejar que o padrão do gráfico seja a nota final, basta rodar a pipeline com `--nota-principal demais` (ou alterar o padrão no workflow).
+
+## Ainda em aberto
+
+- O dashboard deve trocar o padrão dos gráficos para `Demais Chamadas`? Hoje o padrão é `Chamada Regular`; o seletor de nota está implementado.
+- O workflow deve criar a issue automaticamente quando a coleta falhar? Hoje ele comenta/cria issue apenas se houver `data/issue_payload.md`, comportamento já ativo.
+- Deseja vender o Chart.js no repositório para funcionar totalmente offline? Hoje ele vem de CDN.

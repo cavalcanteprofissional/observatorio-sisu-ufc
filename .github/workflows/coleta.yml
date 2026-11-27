@@ -2,7 +2,7 @@ name: Coleta de notas de corte
 
 on:
   schedule:
-    - cron: '0 6 1 12 *'
+    - cron: '0 6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -26,7 +26,9 @@ jobs:
         run: python -m pip install -r requirements.txt
 
       - name: Rodar ETL
-        run: python -m etl.main --include-legacy --map-vespertino-noturno
+        run: |
+          python -m etl.main --descoberta --nota-principal regular
+          rm -f data/issue_payload.md
 
       - name: Notificar falha por issue
         if: hashFiles('data/issue_payload.md') != ''
@@ -44,7 +46,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/notas_corte.json data/notas_corte.csv
+          git add data/notas_corte.csv data/notas_corte.json data/divergencias_coletadas.md data/issue_payload.md
           if git diff --cached --quiet; then
             echo "Nenhuma alteração nos dados."
           else

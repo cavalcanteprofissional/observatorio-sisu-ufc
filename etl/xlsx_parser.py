@@ -10,6 +10,7 @@ from openpyxl import load_workbook
 from etl.catalog import Edicao
 from etl.normalizers import (
     e_campus_fortaleza,
+    detectar_turno_oficial,
     e_curso_alvo,
     espacos_normalizados,
     modalidade_por_descricao,
@@ -28,7 +29,7 @@ _CANDIDATOS = {
     "curso": ("NO_CURSO",),
     "grau": ("DS_GRAU",),
     "turno": ("DS_TURNO",),
-    "modalidade": ("TIPO_CONCORRENCIA", "DS_MOD_CONCORRENCIA"),
+    "modalidade": ("TIPO_CONCORRENCIA", "DS_MOD_CONCORRENCIA", "NO_MOD_CONCORRENCIA"),
     "nota": ("NU_NOTACORTE",),
 }
 
@@ -52,7 +53,6 @@ def parse_xlsx(
     caminho: Path,
     edicao: Edicao,
     incluir_legacy: bool,
-    mapear_vespertino: bool,
     data_coleta: str,
 ) -> list[dict]:
     registros: list[dict] = []
@@ -83,17 +83,16 @@ def parse_xlsx(
 
                 descricao_modalidade = _valor(linha, indice, "modalidade")
                 modalidade = normalizar_modalidade(descricao_modalidade, incluir_legacy)
-                modalidade_original = str(descricao_modalidade).strip()
                 if modalidade is None:
-                    legado = modalidade_por_descricao(descricao_modalidade, incluir_legacy)
-                    if legado:
-                        modalidade = legado[:2]
-                        modalidade_original = legado[2]
+                    modalidade = modalidade_por_descricao(descricao_modalidade, incluir_legacy)
                 if modalidade is None:
                     continue
-                turno = normalizar_turno(_valor(linha, indice, "turno"), mapear_vespertino)
-                nota = parse_nota(_valor(linha, indice, "nota"))
-                if turno is None or nota is None:
+
+                valor_turno = _valor(linha, indice, "turno")
+                turno = normalizar_turno(valor_turno)
+                turno_oficial = detectar_turno_oficial(valor_turno)
+                nota_regular = parse_nota(_valor(linha, indice, "nota"))
+                if turno is None or turno_oficial is None or nota_regular is None:
                     logger.debug(
                         "Ignorando linha sem turno/nota válidos em %s: %s",
                         edicao.edicao_sisu,
@@ -105,10 +104,10 @@ def parse_xlsx(
                     novo_registro(
                         edicao=edicao,
                         turno=turno,
-                        modalidade=modalidade[0],
-                        modalidade_original=modalidade_original,
-                        equivalencia_legacy=modalidade[1],
-                        nota=nota,
+                        turno_oficial=turno_oficial,
+                        modalidade=modalidade,
+                        nota_chamada_regular=nota_regular,
+                        nota_demais_chamadas=None,
                         fonte_tipo="xlsx",
                         data_coleta=data_coleta,
                         fonte_xlsx=edicao.xlsx_url,

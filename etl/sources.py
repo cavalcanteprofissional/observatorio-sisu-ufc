@@ -51,3 +51,11 @@ def baixar(url: str, cache_dir: Path, refresh: bool = False) -> Path:
         destino.write_bytes(resposta.content)
     logger.info("Salvo %s (%d bytes, sha256=%s)", destino.name, len(resposta.content), sha256(destino)[:12])
     return destino
+
+
+def baixar_html(url: str, refresh: bool = False) -> str:
+    """Busca HTML para descoberta de novas edições, sem gravar em cache."""
+    with _session() as session:
+        resposta = session.get(url, timeout=60)
+        resposta.raise_for_status()
+        return resposta.text

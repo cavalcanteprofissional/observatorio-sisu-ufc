@@ -1,5 +1,6 @@
 """Catálogo das edições SISU-UFC no escopo do projeto."""
 
+import re
 from dataclasses import dataclass
 
 UFC_NOTAS_DE_CORTE_PAGE = "https://sisu.ufc.br/pt/notas-de-corte-2/"
@@ -7,6 +8,13 @@ MEC_SISU_DOCUMENTS_PAGE = "https://www.gov.br/mec/pt-br/sisu/documentos"
 
 _PDF_BASE = "https://sisu.ufc.br/wp-content/uploads"
 _XLSX_BASE = "https://www.gov.br/mec/pt-br/sisu/relatorios"
+
+
+def semestre_da_edicao(edicao_sisu: str) -> str:
+    texto = edicao_sisu.upper()
+    if re.search(r"(?:^|[^\d])2º/", texto) or re.search(r"/2\b", texto) or "SEGUNDO" in texto:
+        return "2"
+    return "1"
 
 
 @dataclass(frozen=True)
@@ -17,6 +25,11 @@ class Edicao:
     xlsx_url: str
     pdf_observacao: str = ""
     usar_pdf: bool = True
+    semestre: str = ""
+
+    def __post_init__(self) -> None:
+        if not self.semestre:
+            object.__setattr__(self, "semestre", semestre_da_edicao(self.edicao_sisu))
 
 
 EDICOES: tuple[Edicao, ...] = (
@@ -77,7 +90,10 @@ EDICOES: tuple[Edicao, ...] = (
 )
 
 
-def edicoes_no_periodo(anos: set[int] | None = None) -> tuple[Edicao, ...]:
+def edicoes_no_periodo(
+    anos: set[int] | None = None, extras: tuple[Edicao, ...] = ()
+) -> tuple[Edicao, ...]:
+    todas = EDICOES + extras
     if not anos:
-        return EDICOES
-    return tuple(e for e in EDICOES if e.ano in anos)
+        return todas
+    return tuple(e for e in todas if e.ano in anos)

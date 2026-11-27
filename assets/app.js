@@ -1,90 +1,119 @@
 const CAMINHO_DADOS = 'data/notas_corte.json';
-const CORES = { Integral: '#0b6e4f', Noturno: '#274c9b', 'Vespertino e Noturno': '#a15b20' };
-const TURNOS = ['Integral', 'Noturno', 'Vespertino e Noturno'];
+const TURNOS = [
+  { valor: 'Integral', id: 'integral', cor: '#0b6e4f' },
+  { valor: 'Noturno', id: 'noturno', cor: '#274c9b' },
+  { valor: 'Vespertino e Noturno', id: 'vespertino', cor: '#a15b20' },
+];
 
 const estado = {
   registros: [],
   anosSelecionados: new Set(),
+  modalidade: 'LB_EP',
+  semestre: 'todos',
   turno: 'todos',
+  nota: 'nota_corte_chamada_regular',
   ordem: 'ano',
   direcao: -1,
   graficos: {},
 };
 
 const porId = (id) => document.getElementById(id);
-const numero = (valor) => Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numero = (valor) => valor === null || valor === undefined || valor === ''
+  ? '—'
+  : Number(valor).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const rotulo = (registro) => `${registro.ano}/${registro.semestre}`;
 
-function registrarAviso(texto) {
+function valorNota(registro) {
+  const valor = registro[estado.nota];
+  return typeof valor === 'number' ? valor : registro.nota_corte;
+}
+
+function registrarAvisos(textos) {
   const aviso = porId('aviso');
-  aviso.textContent = texto;
-  aviso.hidden = false;
+  aviso.textContent = textos.filter(Boolean).join(' ');
+  aviso.hidden = aviso.textContent.length === 0;
 }
 
 function filtrar() {
   return estado.registros.filter((registro) => {
     const anoOk = estado.anosSelecionados.size === 0 || estado.anosSelecionados.has(registro.ano);
-    const turnoOk = estado.turno === 'todos' || registro.turno === estado.turno;
-    return anoOk && turnoOk;
+    const modalidadeOk = estado.modalidade === 'todas' || registro.modalidade === estado.modalidade;
+    const semestreOk = estado.semestre === 'todos' || registro.semestre === estado.semestre;
+    const turnoOk = estado.turno === 'todos' || registro.turno_oficial === estado.turno;
+    return anoOk && modalidadeOk && semestreOk && turnoOk;
   });
 }
 
+function chaveSerie(registro) {
+  return `${registro.ano}/${registro.semestre}/${registro.edicao_sisu}`;
+}
+
 function ultimoPorTurno(registros, turno) {
-  const candidatos = registros.filter((r) => r.turno === turno);
+  const candidatos = registros.filter((r) => r.turno_oficial === turno);
   if (!candidatos.length) return null;
-  return candidatos.reduce((melhor, atual) => (atual.ano > melhor.ano ? atual : melhor));
+  return candidatos.reduce((melhor, atual) => (chaveSerie(atual) > chaveSerie(melhor) ? atual : melhor));
 }
 
 function anterior(registros, registro) {
-  const anos = [...new Set(registros.filter((r) => r.turno === registro.turno).map((r) => r.ano))].sort((a, b) => a - b);
-  const indice = anos.indexOf(registro.ano);
-  if (indice <= 0) return null;
-  return registros.find((r) => r.turno === registro.turno && r.ano === anos[indice - 1]);
+  const anteriores = registros
+    .filter((r) => r.turno_oficial === registro.turno_oficial && chaveSerie(r) < chaveSerie(registro))
+    .sort((a, b) => chaveSerie(b).localeCompare(chaveSerie(a)));
+  return anteriores[0] || null;
 }
 
 function renderKpis(registros) {
-  for (const turno of ['Integral', 'Noturno']) {
-    const atual = ultimoPorTurno(registros, turno);
-    const valor = porId(`kpi-${turno.toLowerCase()}`);
-    const delta = porId(`kpi-${turno.toLowerCase()}-delta`);
+  for (const turno of TURNOS) {
+    const atual = ultimoPorTurno(registros, turno.valor);
+    const valor = porId(`kpi-${turno.id}`);
+    const delta = porId(`kpi-${turno.id}-delta`);
     if (!atual) {
       valor.textContent = '—';
       delta.textContent = 'sem dados no filtro';
       continue;
     }
-    valor.textContent = numero(atual.nota_corte);
+    valor.textContent = numero(valorNota(atual));
     const anteriorRegistro = anterior(registros, atual);
-    if (!anteriorRegistro || !anteriorRegistro.nota_corte) {
-      delta.textContent = `sem ano anterior (${atual.ano})`;
-    } else {
-      const variacao = ((atual.nota_corte - anteriorRegistro.nota_corte) / anteriorRegistro.nota_corte) * 100;
-      delta.textContent = `${variacao >= 0 ? '+' : ''}${variacao.toFixed(1)}% vs. ${anteriorRegistro.ano}`;
-      delta.classList.toggle('positivo', variacao >= 0);
-      delta.classList.toggle('negativo', variacao < 0);
+    const notaAnterior = anteriorRegistro ? valorNota(anteriorRegistro) : null;
+    if (!notaAnterior) {
+      delta.textContent = `sem registro anterior (${rotulo(atual)})`;
+      delta.classList.remove('positivo', 'negativo');
+      continue;
     }
+    const variacao = ((valorNota(atual) - notaAnterior) / notaAnterior) * 100;
+    delta.textContent = `${variacao >= 0 ? '+' : ''}${variacao.toFixed(1)}% vs. ${rotulo(anteriorRegistro)}`;
+    delta.classList.toggle('positivo', variacao >= 0);
+    delta.classList.toggle('negativo', variacao < 0);
   }
-  const media = registros.length ? registros.reduce((soma, r) => soma + r.nota_corte, 0) / registros.length : null;
-  porId('kpi-media').textContent = media === null ? '—' : numero(media);
+  const notas = registros.map(valorNota).filter((valor) => typeof valor === 'number');
+  const media = notas.length ? notas.reduce((soma, valor) => soma + valor, 0) / notas.length : null;
+  porId('kpi-media').textContent = numero(media);
   porId('kpi-total').textContent = String(registros.length);
 }
 
-function anosOrdenados(registros) {
-  return [...new Set(registros.map((r) => r.ano))].sort((a, b) => a - b);
+function rotulosOrdenados(registros) {
+  return [...new Set(registros.map(rotulo))].sort((a, b) => {
+    const [anoA, semA] = a.split('/').map(Number);
+    const [anoB, semB] = b.split('/').map(Number);
+    return anoA - anoB || semA - semB;
+  });
 }
 
 function desenharGraficos(registros) {
   if (typeof Chart === 'undefined') {
-    registrarAviso('Biblioteca de gráficos indisponível (CDN). A tabela e os KPIs continuam funcionando.');
+    registrarAvisos(['Biblioteca de gráficos indisponível (CDN). A tabela e os KPIs continuam funcionando.']);
     return;
   }
-  const anos = anosOrdenados(registros);
+  const rotulos = rotulosOrdenados(registros);
   const conjuntos = TURNOS.map((turno) => ({
-    label: turno,
-    data: anos.map((ano) => {
-      const encontrado = registros.find((r) => r.ano === ano && r.turno === turno);
-      return encontrado ? encontrado.nota_corte : null;
+    label: turno.valor,
+    data: rotulos.map((rotuloAtual) => {
+      const encontrado = registros.find(
+        (r) => rotulo(r) === rotuloAtual && r.turno_oficial === turno.valor
+      );
+      return encontrado ? valorNota(encontrado) : null;
     }),
-    borderColor: CORES[turno],
-    backgroundColor: CORES[turno],
+    borderColor: turno.cor,
+    backgroundColor: turno.cor,
     spanGaps: false,
     tension: 0.25,
   })).filter((conjunto) => conjunto.data.some((valor) => valor !== null));
@@ -98,8 +127,11 @@ function desenharGraficos(registros) {
         callbacks: {
           afterBody: (itens) => {
             const item = itens[0];
-            const registro = registros.find((r) => String(r.ano) === item.label && r.turno === item.dataset.label);
-            return registro ? `${registro.edicao_sisu} · fonte: ${registro.fonte_tipo}` : '';
+            const registro = registros.find(
+              (r) => rotulo(r) === item.label && r.turno_oficial === item.dataset.label
+            );
+            if (!registro) return '';
+            return `${registro.edicao_sisu} · ${registro.modalidade} · ${registro.fonte_tipo}`;
           },
         },
       },
@@ -111,12 +143,12 @@ function desenharGraficos(registros) {
   if (estado.graficos.comparacao) estado.graficos.comparacao.destroy();
   estado.graficos.evolucao = new Chart(porId('grafico-evolucao'), {
     type: 'line',
-    data: { labels: anos, datasets: conjuntos },
+    data: { labels: rotulos, datasets: conjuntos },
     options: comum,
   });
   estado.graficos.comparacao = new Chart(porId('grafico-comparacao'), {
     type: 'bar',
-    data: { labels: anos, datasets: conjuntos.map((c) => ({ ...c, borderWidth: 0 })) },
+    data: { labels: rotulos, datasets: conjuntos.map((conjunto) => ({ ...conjunto, borderWidth: 0 })) },
     options: comum,
   });
 }
@@ -126,18 +158,25 @@ function renderTabela(registros) {
   const ordenados = [...registros].sort((a, b) => {
     const va = a[estado.ordem];
     const vb = b[estado.ordem];
+    if (va === null || va === undefined) return 1;
+    if (vb === null || vb === undefined) return -1;
     if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * estado.direcao;
     return String(va).localeCompare(String(vb), 'pt-BR') * estado.direcao;
   });
   corpo.replaceChildren();
   for (const registro of ordenados) {
     const linha = document.createElement('tr');
+    const modalidade = registro.modalidade_original === registro.modalidade
+      ? registro.modalidade
+      : `${registro.modalidade_original} → ${registro.modalidade}`;
     const celulas = [
       String(registro.ano),
+      String(registro.semestre),
       registro.edicao_sisu,
-      registro.turno,
-      `${registro.modalidade_original}${registro.equivalencia_legacy ? ' (L1→LB_EP)' : ''}`,
-      numero(registro.nota_corte),
+      registro.turno_oficial,
+      modalidade,
+      numero(registro.nota_corte_chamada_regular),
+      numero(registro.nota_corte_demais_chamadas),
       registro.fonte_tipo,
     ];
     for (const texto of celulas) {
@@ -165,13 +204,21 @@ function renderTabela(registros) {
     corpo.appendChild(linha);
   }
   porId('tabela-vazia').hidden = registros.length > 0;
-  porId('tabela-vazia').textContent = 'Sem dados disponíveis para o ano/turno selecionado nesta modalidade.';
+  porId('tabela-vazia').textContent = 'Sem dados para o ano/semestre/modalidade/turno selecionados.';
 }
 
 function exportarCsv(registros) {
-  const colunas = ['ano', 'edicao_sisu', 'curso', 'campus', 'turno', 'modalidade', 'modalidade_original', 'equivalencia_legacy', 'nota_corte', 'fonte_tipo', 'fonte_pdf', 'fonte_xlsx', 'data_coleta'];
+  const colunas = [
+    'ano', 'semestre', 'edicao_sisu', 'curso', 'campus', 'turno', 'turno_oficial',
+    'modalidade', 'modalidade_original', 'equivalencia_legacy',
+    'nota_corte_chamada_regular', 'nota_corte_demais_chamadas', 'nota_corte',
+    'fonte_tipo', 'fonte_pdf', 'fonte_xlsx', 'data_coleta', 'observacao',
+  ];
   const escapar = (valor) => `"${String(valor ?? '').replaceAll('"', '""')}"`;
-  const linhas = [colunas.join(';'), ...registros.map((r) => colunas.map((c) => escapar(r[c])).join(';'))];
+  const linhas = [
+    colunas.join(';'),
+    ...registros.map((registro) => colunas.map((coluna) => escapar(registro[coluna])).join(';')),
+  ];
   const blob = new Blob(['\uFEFF' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -181,19 +228,34 @@ function exportarCsv(registros) {
   URL.revokeObjectURL(url);
 }
 
+function avisosPara(registros) {
+  const avisos = [];
+  if (registros.some((r) => r.equivalencia_legacy)) {
+    avisos.push('Atenção: há códigos L históricos (equivalências de cota com regras diferentes das atuais).');
+  }
+  if (registros.some((r) => r.turno_oficial && r.turno_oficial !== r.turno)) {
+    avisos.push('Atenção: “Vespertino e Noturno” está enquadrado como Integral; o rótulo original está na tabela.');
+  }
+  if (estado.nota === 'nota_corte_demais_chamadas' && registros.some((r) => !r.nota_corte_demais_chamadas)) {
+    avisos.push('Demais Chamadas não existe em todas as edições; essas linhas mostram “—”.');
+  }
+  return avisos;
+}
+
 function render() {
   const registros = filtrar();
+  registrarAvisos(avisosPara(registros));
   renderKpis(registros);
   desenharGraficos(registros);
   renderTabela(registros);
 }
 
 function montarFiltros() {
-  const anos = anosOrdenados(estado.registros);
-  const container = porId('filtro-anos');
+  const anos = [...new Set(estado.registros.map((r) => r.ano))].sort((a, b) => a - b);
+  const containerAnos = porId('filtro-anos');
   for (const ano of anos) {
-    const rotulo = document.createElement('label');
-    rotulo.className = 'chip';
+    const rotuloAno = document.createElement('label');
+    rotuloAno.className = 'chip';
     const caixa = document.createElement('input');
     caixa.type = 'checkbox';
     caixa.value = String(ano);
@@ -203,11 +265,34 @@ function montarFiltros() {
       else estado.anosSelecionados.delete(ano);
       render();
     });
-    rotulo.append(caixa, document.createTextNode(` ${ano}`));
-    container.appendChild(rotulo);
+    rotuloAno.append(caixa, document.createTextNode(` ${ano}`));
+    containerAnos.appendChild(rotuloAno);
   }
+
+  const seletorModalidade = porId('filtro-modalidade');
+  const modalidades = [...new Set(estado.registros.map((r) => r.modalidade))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+  for (const modalidade of modalidades) {
+    const opcao = document.createElement('option');
+    opcao.value = modalidade;
+    opcao.textContent = modalidade;
+    seletorModalidade.appendChild(opcao);
+  }
+  seletorModalidade.value = modalidades.includes('LB_EP') ? 'LB_EP' : 'todas';
+
+  seletorModalidade.addEventListener('change', (evento) => {
+    estado.modalidade = evento.target.value;
+    render();
+  });
+  porId('filtro-semestre').addEventListener('change', (evento) => {
+    estado.semestre = evento.target.value;
+    render();
+  });
   porId('filtro-turno').addEventListener('change', (evento) => {
     estado.turno = evento.target.value;
+    render();
+  });
+  porId('filtro-nota').addEventListener('change', (evento) => {
+    estado.nota = evento.target.value;
     render();
   });
   document.querySelectorAll('#tabela th[data-chave]').forEach((cabecalho) => {
@@ -227,13 +312,10 @@ async function carregar() {
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     const dados = await resposta.json();
     estado.registros = Array.isArray(dados.registros) ? dados.registros : [];
-    if (estado.registros.some((r) => r.equivalencia_legacy)) {
-      registrarAviso('Atenção: registros anteriores a 2024 usam o código L1 (equivalente histórico do LB_EP), com regras de renda diferentes.');
-    }
     montarFiltros();
     render();
   } catch (erro) {
-    registrarAviso(`Não foi possível carregar data/notas_corte.json (${erro.message}). Sirva o diretório por HTTP, por exemplo: python -m http.server 8000`);
+    registrarAvisos([`Não foi possível carregar data/notas_corte.json (${erro.message}). Sirva o diretório por HTTP: python -m http.server 8000`]);
     render();
   }
 }

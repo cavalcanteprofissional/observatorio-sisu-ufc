@@ -4,23 +4,28 @@ from __future__ import annotations
 
 from collections import Counter
 
+from etl.normalizers import MODALIDADES_VALIDAS
 from etl.records import chave
 
 CAMPOS_OBRIGATORIOS = (
     "ano",
+    "semestre",
     "edicao_sisu",
     "curso",
     "campus",
     "turno",
+    "turno_oficial",
     "modalidade",
     "modalidade_original",
     "equivalencia_legacy",
+    "nota_corte_chamada_regular",
     "nota_corte",
     "fonte_tipo",
     "fonte_pdf",
     "data_coleta",
 )
-TURNOS_VALIDOS = {"Integral", "Noturno", "Vespertino e Noturno"}
+TURNOS_VALIDOS = {"Integral", "Noturno"}
+TURNOS_OFICIAIS_VALIDOS = {"Integral", "Noturno", "Vespertino e Noturno"}
 
 
 def validar(registros: list[dict]) -> list[str]:
@@ -37,13 +42,21 @@ def validar(registros: list[dict]) -> list[str]:
                 erros.append(f"Registro {posicao}: campo obrigatório ausente '{campo}'")
         if not isinstance(registro.get("ano"), int):
             erros.append(f"Registro {posicao}: 'ano' deve ser inteiro")
+        if registro.get("semestre") not in {"1", "2"}:
+            erros.append(f"Registro {posicao}: semestre inválido '{registro.get('semestre')}'")
         if registro.get("turno") not in TURNOS_VALIDOS:
             erros.append(f"Registro {posicao}: turno inválido '{registro.get('turno')}'")
-        if registro.get("modalidade") != "LB_EP":
-            erros.append(f"Registro {posicao}: modalidade deve ser LB_EP")
-        nota = registro.get("nota_corte")
-        if not isinstance(nota, (int, float)) or not 0 < nota <= 1000:
-            erros.append(f"Registro {posicao}: nota fora da faixa válida ({nota})")
+        if registro.get("turno_oficial") not in TURNOS_OFICIAIS_VALIDOS:
+            erros.append(f"Registro {posicao}: turno oficial inválido '{registro.get('turno_oficial')}'")
+        if registro.get("modalidade") not in MODALIDADES_VALIDAS:
+            erros.append(f"Registro {posicao}: modalidade inválida '{registro.get('modalidade')}'")
+        for campo in ("nota_corte", "nota_corte_chamada_regular"):
+            nota = registro.get(campo)
+            if not isinstance(nota, (int, float)) or not 0 < nota <= 1000:
+                erros.append(f"Registro {posicao}: {campo} fora da faixa válida ({nota})")
+        nota_final = registro.get("nota_corte_demais_chamadas")
+        if nota_final is not None and (not isinstance(nota_final, (int, float)) or not 0 < nota_final <= 1000):
+            erros.append(f"Registro {posicao}: nota_corte_demais_chamadas inválida ({nota_final})")
         if not isinstance(registro.get("equivalencia_legacy"), bool):
             erros.append(f"Registro {posicao}: 'equivalencia_legacy' deve ser booleano")
     return erros

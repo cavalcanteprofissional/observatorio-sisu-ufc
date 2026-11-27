@@ -1,0 +1,64 @@
+# Divergências, ressalvas e dúvidas registradas
+
+Este documento é o registro metodológico humano. A última execução da pipeline também grava divergências automáticas em `data/divergencias_coletadas.md`.
+
+## Fontes e precedência
+
+- `XLSX do MEC` é a fonte primária da nota da Chamada Regular (`NU_NOTACORTE`).
+- `PDF da UFC` complementa a nota das Demais Chamadas (segundo número da linha) e serve como conferência.
+- Quando os números da Chamada Regular divergem, o XLSX prevalece e o fato é gravado no arquivo automático.
+
+## BigQuery / Base dos Dados
+
+Foi possível consultar o BigQuery, mas **não como fonte principal**:
+
+- Dataset: `basedosdados.br_mec_sisu.microdados`.
+- Cobertura confirmada: `2017–2022` (`MIN(ano)=2017`, `MAX(ano)=2022`, `34.700.256` linhas).
+- O projeto configurado no `gcloud` (`residencia-tech-gcp-25d2`) não tem acesso; o projeto acessível encontrado foi `karaoke-flow-509317`.
+- Consultas com `--project_id=basedosdados` falharam com `Access Denied: Project basedosdados: User does not have bigquery.jobs.create permission in project basedosdados`.
+- A tabela é de **microdados** e contém colunas pessoais (inclusive `cpf`); nada disso foi importado para o repositório.
+- A API `https://basedosdados.org/api/3/action/bd_dataset_show?id=8326e3d7-9cd2-4144-863f-c380fefef82c` respondeu `404`.
+
+Conclusão: BigQuery fica apenas como conferência opcional (`python -m etl.bigquery_check.py --ano 2021`), com `BIGQUERY_PROJECT` definido pelo usuário. A base não cobre 2023–2026 e não substitui XLSX/PDF.
+
+## Edições dentro do ano
+
+- `SISU 1º/2021`, `SISU 2º/2021`, `SISU 2022/1`, `SISU 2022/2`, `SISU 2023/1` e `SISU 2023/2` estão no catálogo com `semestre` `1` ou `2`.
+- Para Fortaleza, as edições `2º/2021`, `2022/2` e `2023/2` **não produziram registros**: os PDFs são os mesmos das primeiras edições e os XLSX não trazem o curso/alvo. Isso está registrado, não é falha de parsing.
+- `SISU 2024` e `SISU 2025` são edições únicas; recebem `semestre = "1"`.
+- 2026 ainda não tinha XLSX publicado em 2026-11-27. O módulo `etl/discovery.py` procura links novos nas páginas oficiais e só cria a edição quando PDF e XLSX existem.
+
+## Turno `Vespertino e Noturno`
+
+Por decisão do usuário, o valor é mapeado para `Integral`. Ainda assim:
+
+- em 2023, as linhas do PDF usam o código de curso `116834`, historicamente associado ao turno Noturno;
+- o XLSX de 2023/1 traz registros de `Integral` com notas diferentes das do PDF.
+
+Para não misturar séries diferentes, o CSV mantém `turno` (`Integral`) e `turno_oficial` (`Vespertino e Noturno`). A chave de deduplicação usa `turno_oficial`. O dashboard exibe aviso quando `turno_oficial != turno`.
+
+## Modalidades legadas
+
+O mapeamento abaixo foi inferido cruzando os códigos do PDF com as descrições e notas do XLSX:
+
+| Código antigo | Modalidade canônica | Descrição observada |
+| --- | --- | --- |
+| `L1` | `LB_EP` | renda familiar + escola pública (até 1,5 salário mínimo) |
+| `L2` | `LB_PPI` | renda familiar + escola pública + PPI |
+| `L5` | `LI_EP` | escola pública, independentemente da renda |
+| `L6` | `LI_PPI` | escola pública + PPI, independentemente da renda |
+| `L10` | `L10` | deficiência + PPI + renda familiar |
+| `L14` | `L14` | deficiência + PPI, independentemente da renda |
+| `L13` | `L13` | preservado sem equivalência moderna confirmada |
+
+`L10` e `L14` são mantidos como códigos próprios porque as regras de PCD/PPI não correspondem de forma segura a uma única modalidade moderna. `equivalencia_legacy = true` sinaliza o caso.
+
+Ao longo do trabalho, uma versão inicial mapeava incorretamente `L14` para `LB_PCD_PPI` e `L10` para `LB_PCD`; isso foi corrigido ao confrontar 445,20 / 512,50 do PDF com as descrições do XLSX.
+
+## Extração de 2025
+
+`pdftotext -layout` desalinha as colunas de 2025 e faz `671,62` parecer a nota da `LB_EP`. O valor correto é `666,84`, confirmado por `pdfplumber` e pelo XLSX. O parser oficial usa `pdfplumber`; `pdftotext -layout` não deve ser usado como fonte.
+
+## Curso separado
+
+Em 2023 existe também `CIÊNCIAS SOCIAIS (DIURNO)` (INEP `313982`, turno integral) além da `Licenciatura` analisada aqui. Como o escopo do usuário é Licenciatura, o curso Diurno continua fora do dataset.

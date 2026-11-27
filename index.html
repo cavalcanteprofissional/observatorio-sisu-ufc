@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Notas de Corte SISU-UFC — Ciências Sociais (LB_EP)</title>
-    <meta name="description" content="Evolução das notas de corte de Ciências Sociais — Licenciatura (UFC Fortaleza), modalidade LB_EP.">
+    <title>Notas de Corte SISU-UFC — Ciências Sociais</title>
+    <meta name="description" content="Evolução das notas de corte de Ciências Sociais — Licenciatura (UFC Fortaleza), todas as modalidades, 2021–2026.">
     <link rel="stylesheet" href="assets/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     <script src="assets/app.js" defer></script>
@@ -14,7 +14,7 @@
       <div class="container">
         <p class="eyebrow">SISU-UFC · Fortaleza</p>
         <h1>Notas de corte — Ciências Sociais (Licenciatura)</h1>
-        <p class="subtitulo">Modalidade LB_EP · evolução por ano e turno</p>
+        <p class="subtitulo">Todas as modalidades · Chamada Regular e Demais Chamadas · por ano e semestre</p>
       </div>
     </header>
 
@@ -28,12 +28,27 @@
             <legend>Ano</legend>
             <div id="filtro-anos" class="chips"></div>
           </fieldset>
-          <label for="filtro-turno">Turno</label>
+          <label for="filtro-modalidade">Modalidade</label>
+          <select id="filtro-modalidade">
+            <option value="todas">Todas</option>
+          </select>
+          <label for="filtro-semestre">Semestre</label>
+          <select id="filtro-semestre">
+            <option value="todos">Todos</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+          </select>
+          <label for="filtro-turno">Turno oficial</label>
           <select id="filtro-turno">
-            <option value="todos">Ambos</option>
+            <option value="todos">Todos</option>
             <option value="Integral">Integral</option>
             <option value="Noturno">Noturno</option>
             <option value="Vespertino e Noturno">Vespertino e Noturno</option>
+          </select>
+          <label for="filtro-nota">Nota exibida</label>
+          <select id="filtro-nota">
+            <option value="nota_corte_chamada_regular">Chamada Regular</option>
+            <option value="nota_corte_demais_chamadas">Demais Chamadas</option>
           </select>
         </div>
       </section>
@@ -52,6 +67,11 @@
             <p id="kpi-noturno-delta" class="kpi-delta">—</p>
           </article>
           <article class="card kpi">
+            <p class="kpi-label">Nota mais recente · Vespertino e Noturno</p>
+            <p id="kpi-vespertino" class="kpi-valor">—</p>
+            <p id="kpi-vespertino-delta" class="kpi-delta">—</p>
+          </article>
+          <article class="card kpi">
             <p class="kpi-label">Média histórica (filtro atual)</p>
             <p id="kpi-media" class="kpi-valor">—</p>
             <p class="kpi-delta">registros disponíveis: <span id="kpi-total">0</span></p>
@@ -65,7 +85,7 @@
           <div class="grafico"><canvas id="grafico-evolucao"></canvas></div>
         </article>
         <article class="card">
-          <h2>Comparação entre turnos</h2>
+          <h2>Comparação entre turnos oficiais</h2>
           <div class="grafico"><canvas id="grafico-comparacao"></canvas></div>
         </article>
       </section>
@@ -80,10 +100,12 @@
             <thead>
               <tr>
                 <th data-chave="ano">Ano</th>
+                <th data-chave="semestre">Sem.</th>
                 <th data-chave="edicao_sisu">Edição</th>
-                <th data-chave="turno">Turno</th>
+                <th data-chave="turno_oficial">Turno oficial</th>
                 <th data-chave="modalidade">Modalidade</th>
-                <th data-chave="nota_corte">Nota de corte</th>
+                <th data-chave="nota_corte_chamada_regular">Chamada Regular</th>
+                <th data-chave="nota_corte_demais_chamadas">Demais Chamadas</th>
                 <th data-chave="fonte_tipo">Fonte</th>
                 <th>Fonte oficial</th>
               </tr>
@@ -93,7 +115,7 @@
         </div>
         <p id="tabela-vazia" class="vazio" hidden></p>
         <p class="nota-rodape">
-          Nota da Chamada Regular. Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial.
+          Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial. “Vespertino e Noturno” é mapeado para Integral por decisão metodológica; o rótulo original permanece na coluna Turno oficial.
         </p>
       </section>
     </main>

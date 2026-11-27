@@ -35,9 +35,9 @@ Cada planilha possui uma aba `inscricao_*` com colunas como `NO_IES`, `NO_CAMPUS
 ## 3. Existe API ou CSV oficial?
 
 - **Não foi encontrada uma API pública oficial de notas de corte** no site da UFC. A API REST WordPress do site (`/wp-json/wp/v2/...`) respondeu HTTP 401 para navegação anônima, e o índice HTML já expõe todos os links de PDF.
-- **O MEC publica relatórios em XLSX, não CSV.** A conversão para CSV é feita localmente no ETL (`data/notas_corte.csv` é apenas um espelho do JSON).
+- **O MEC publica relatórios em XLSX, não CSV.** A conversão para CSV é feita localmente no ETL (`data/notas_corte.csv` é a fonte canônica; o JSON é derivado dela).
 - `dadosabertos.mec.gov.br/sisu` traz CSVs, mas focados em **lista de espera** e relatórios agregados antigos (2019–2023), sem a granularidade desejada por curso/turno/cota.
-- `basedosdados.org` (Sistema de Seleção Unificada) cobre 2017–2022 via BigQuery; útil como conferência, mas exige credenciais e não atende ao requisito de custo zero/sem infraestrutura.
+- `basedosdados.org` (`basedosdados.br_mec_sisu.microdados`) cobre 2017–2022 via BigQuery; a consulta funcionou com um projeto autorizado, mas a tabela contém microdados pessoais e não cobre 2023–2026. Fica apenas como conferência opcional (`etl/bigquery_check.py`).
 - Não há indício de endpoint público equivalente ao dataset do Painel Power BI da UFC.
 
 **Conclusão:** a combinação **XLSX do MEC (primário) + PDF da UFC (rastreabilidade e fallback)** é a opção mais estável e auditável.
@@ -49,12 +49,12 @@ Cada planilha possui uma aba `inscricao_*` com colunas como `NO_IES`, `NO_CAMPUS
 | SISU 1º/2021 | `Licenciatura — L1`: Integral 636,30 e Noturno 660,78 (Chamada Regular). |
 | SISU 2º/2021 | PDF contém apenas o campus de Itapajé; não há registros de Fortaleza. |
 | SISU 2022 | `Licenciatura — L1`: Integral 628,34 e Noturno 630,44. |
-| SISU 2023 | `Licenciatura — L1`: Integral 659,54 e Noturno 641,96. No PDF o turno vem como `Vespertino e Noturno` e há um curso separado `CIÊNCIAS SOCIAIS (DIURNO)` (código INEP 313982). |
+| SISU 2023 | XLSX/Integral `L1`: 659,54. PDF/`Vespertino e Noturno` (código 116834) `L1`: 641,96. São registros distintos, preservados com `turno_oficial`. Há também `CIÊNCIAS SOCIAIS (DIURNO)` (INEP 313982), fora do escopo. |
 | SISU 2024 | `Licenciatura — Integral — LB_EP` com 655,34. |
 | SISU 2025 | `Integral — LB_EP` com 666,84 no XLSX e no PDF (extração com `pdfplumber`). |
 
 ### Implicações
 
 1. `L1` é o código histórico cuja descrição é "renda familiar bruta per capita igual ou inferior a 1,5 salário mínimo + ensino médio em escola pública" — o equivalente mais próximo do `LB_EP` atual (a partir de 2024, com limite de 1 salário mínimo e nova redação da Lei de Cotas). Comparar L1 e LB_EP sem ressalva é metodologicamente frágil.
-2. O turno `Noturno` não está disponível para a Licenciatura em todas as edições; em 2023 o rótulo é `Vespertino e Noturno`.
+2. O turno `Noturno` não está disponível para a Licenciatura em todas as edições; em 2023 o rótulo é `Vespertino e Noturno` e foi mapeado para `Integral` por decisão, com `turno_oficial` preservado.
 3. A conversão `pdftotext -layout` produz colunas desalinhadas em 2025 (a nota da `AC` parece pertencer à `LB_EP`). Com `pdfplumber`, a leitura nativa retorna 666,84 para `LB_EP`, igual ao XLSX. Por isso o parser usa `pdfplumber` e mantém a validação cruzada como salvaguarda.
