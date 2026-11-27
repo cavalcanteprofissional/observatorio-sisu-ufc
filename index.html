@@ -14,7 +14,7 @@
       <div class="container">
         <p class="eyebrow">SISU · dados públicos</p>
         <h1>Notas de corte do SISU</h1>
-        <p class="subtitulo">Todas as modalidades · Chamada Regular e Demais Chamadas · por ano e semestre</p>
+        <p class="subtitulo">Todos os cursos e campi da UFC · Chamada Regular e Demais Chamadas · por ano e semestre</p>
         <p id="atualizado-em" class="atualizado">—</p>
       </div>
     </header>
@@ -29,7 +29,19 @@
             <legend>Ano</legend>
             <div id="filtro-anos" class="chips"></div>
           </fieldset>
-          <label for="filtro-modalidade">Modalidade</label>
+          <label for="filtro-curso">Curso</label>
+          <select id="filtro-curso">
+            <option value="todos">Todos</option>
+          </select>
+          <label for="filtro-formacao">Formação</label>
+          <select id="filtro-formacao">
+            <option value="todas">Todas</option>
+          </select>
+          <label for="filtro-campus">Campus</label>
+          <select id="filtro-campus">
+            <option value="todos">Todos</option>
+          </select>
+          <label for="filtro-modalidade">Modalidade (cota)</label>
           <select id="filtro-modalidade">
             <option value="todas">Todas</option>
           </select>
@@ -60,27 +72,27 @@
         <h2 id="titulo-kpis" class="sr-only">Indicadores</h2>
         <div class="kpis">
           <article class="card kpi">
-            <p class="kpi-label">Nota mais recente · Integral</p>
+            <p class="kpi-label">Média na edição recente · Integral</p>
             <p id="kpi-integral" class="kpi-valor">—</p>
             <p id="kpi-integral-delta" class="kpi-delta">—</p>
           </article>
           <article class="card kpi">
-            <p class="kpi-label">Nota mais recente · Noturno</p>
+            <p class="kpi-label">Média na edição recente · Noturno</p>
             <p id="kpi-noturno" class="kpi-valor">—</p>
             <p id="kpi-noturno-delta" class="kpi-delta">—</p>
           </article>
           <article class="card kpi">
-            <p class="kpi-label">Nota mais recente · Vespertino e Noturno</p>
+            <p class="kpi-label">Média na edição recente · Vespertino e Noturno</p>
             <p id="kpi-vespertino" class="kpi-valor">—</p>
             <p id="kpi-vespertino-delta" class="kpi-delta">—</p>
           </article>
           <article class="card kpi">
-            <p class="kpi-label">Nota mais recente · Diurno</p>
+            <p class="kpi-label">Média na edição recente · Diurno</p>
             <p id="kpi-diurno" class="kpi-valor">—</p>
             <p id="kpi-diurno-delta" class="kpi-delta">—</p>
           </article>
           <article class="card kpi">
-            <p class="kpi-label">Nota mais recente · Matutino e Vespertino</p>
+            <p class="kpi-label">Média na edição recente · Matutino e Vespertino</p>
             <p id="kpi-matutino-vespertino" class="kpi-valor">—</p>
             <p id="kpi-matutino-vespertino-delta" class="kpi-delta">—</p>
           </article>
@@ -95,7 +107,7 @@
       <section class="graficos" aria-label="Gráficos">
         <article class="card">
           <h2>Evolução das notas</h2>
-          <p class="nota-rodape">Com “Todas” as modalidades, cada ponto é a média das modalidades do turno.</p>
+          <p class="nota-rodape">Com “Todos” em curso, formação, campus ou modalidade, cada ponto é a média dos registros do turno.</p>
           <div class="grafico"><canvas id="grafico-evolucao"></canvas></div>
         </article>
         <article class="card">
@@ -116,8 +128,12 @@
                 <th data-chave="ano">Ano</th>
                 <th data-chave="semestre">Sem.</th>
                 <th data-chave="edicao_sisu">Edição</th>
+                <th data-chave="curso">Curso</th>
+                <th data-chave="formacao">Formação</th>
+                <th data-chave="campus">Campus</th>
+                <th data-chave="turno">Turno (agrupado)</th>
                 <th data-chave="turno_oficial">Turno oficial</th>
-                <th data-chave="modalidade">Modalidade</th>
+                <th data-chave="modalidade">Modalidade (cota)</th>
                 <th data-chave="nota_corte_chamada_regular">Chamada Regular</th>
                 <th data-chave="nota_corte_demais_chamadas">Demais Chamadas</th>
                 <th data-chave="fonte_tipo">Fonte</th>
@@ -128,8 +144,13 @@
           </table>
         </div>
         <p id="tabela-vazia" class="vazio" hidden></p>
+        <div class="paginacao">
+          <button id="pagina-anterior" type="button">Anterior</button>
+          <span id="pagina-info">0 registros</span>
+          <button id="pagina-proxima" type="button">Próxima</button>
+        </div>
         <p class="nota-rodape">
-          Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial. Turnos históricos são enquadrados como Integral por decisão metodológica; o rótulo original permanece na coluna Turno oficial.
+          Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial. “Turno” é o agrupamento usado nos gráficos; “Turno oficial” preserva o rótulo da fonte. “Modalidade” significa cota — Licenciatura e Bacharelado aparecem em Formação.
         </p>
       </section>
     </main>

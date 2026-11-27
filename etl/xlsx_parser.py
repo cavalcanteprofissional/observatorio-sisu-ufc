@@ -9,14 +9,15 @@ from openpyxl import load_workbook
 
 from etl.catalog import Edicao
 from etl.normalizers import (
-    e_campus_fortaleza,
     detectar_turno_oficial,
-    e_curso_alvo,
     espacos_normalizados,
     modalidade_por_descricao,
+    normalizar_campus,
+    normalizar_ies,
     normalizar_modalidade,
     normalizar_turno,
     parse_nota,
+    separar_curso_formacao,
 )
 from etl.records import novo_registro
 
@@ -68,18 +69,20 @@ def parse_xlsx(
                         indice = candidato
                     continue
 
-                ies = espacos_normalizados(_valor(linha, indice, "ies"))
-                if ies != "UFC" and "FEDERAL DO CEARA" not in ies:
-                    continue
-                if not e_campus_fortaleza(
-                    _valor(linha, indice, "campus"), _valor(linha, indice, "municipio")
-                ):
+                ies_original = _valor(linha, indice, "ies")
+                ies_normalizada = espacos_normalizados(ies_original)
+                if ies_normalizada != "UFC" and "FEDERAL DO CEARA" not in ies_normalizada:
                     continue
 
-                curso = _valor(linha, indice, "curso")
-                grau = _valor(linha, indice, "grau")
-                if not e_curso_alvo(curso, grau):
-                    continue
+                curso_original, formacao_original = _valor(linha, indice, "curso"), _valor(
+                    linha, indice, "grau"
+                )
+                curso, curso_original, formacao, formacao_original = separar_curso_formacao(
+                    curso_original, formacao_original
+                )
+                campus_original = _valor(linha, indice, "campus")
+                municipio_campus = _valor(linha, indice, "municipio")
+                campus = normalizar_campus(campus_original, municipio_campus)
 
                 descricao_modalidade = _valor(linha, indice, "modalidade")
                 modalidade = normalizar_modalidade(descricao_modalidade, incluir_legacy)
@@ -103,8 +106,19 @@ def parse_xlsx(
                 registros.append(
                     novo_registro(
                         edicao=edicao,
+                        ies=normalizar_ies(ies_original),
+                        ies_original=str(ies_original or ""),
+                        curso=curso,
+                        curso_original=curso_original,
+                        formacao=formacao,
+                        formacao_original=str(formacao_original),
+                        campus=campus,
+                        campus_original=str(campus_original or ""),
+                        municipio_campus=str(municipio_campus or ""),
                         turno=turno,
                         turno_oficial=turno_oficial,
+                        turno_chave=turno,
+                        turno_oficial_xlsx=str(valor_turno or ""),
                         modalidade=modalidade,
                         nota_chamada_regular=nota_regular,
                         nota_demais_chamadas=None,

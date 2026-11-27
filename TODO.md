@@ -12,6 +12,8 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Divergências e dúvidas (`docs/DIVERGENCIAS_E_DUVIDAS.md`)
 - [x] Histórico de alterações da base (`docs/ALTERACOES_DADOS.md`)
 - [x] CHANGELOG
+- [x] Referência de cotas SISU-UFC (`docs/COTAS_SISU.md`)
+- [x] Skill `cotas-sisu` (`.opencode/skills/cotas-sisu/SKILL.md`)
 
 ## Dados e ETL
 - [x] Catálogo de edições 2011–2025 com URLs oficiais
@@ -20,7 +22,7 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Parser de PDF da UFC (duas colunas de nota e formatos 2011–2020)
 - [x] Normalização de todas as modalidades, turnos e notas
 - [x] Validação antes de gravar (não sobrescrever com dados inválidos)
-- [x] CSV canônico com 149 registros e JSON derivado
+- [x] CSV canônico com 4.289 registros e JSON derivado (`schema_version = 2.2`)
 - [x] Testes unitários dos normalizadores e validador
 - [x] Inclusão de L* como equivalência histórica, com aviso
 - [x] `Vespertino e Noturno` mapeado para `Integral`, com rótulo preservado
@@ -28,6 +30,11 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Ambas as edições por ano com `semestre`
 - [x] Descoberta automática de 2026+
 - [x] Gráficos agregam por média quando “Todas” as modalidades está selecionada
+- [x] Todos os cursos/campi UFC a partir de 2021, com canônico + original
+- [x] Parser 2021+ genérico (ordens de colunas diferentes e notas duplicadas)
+- [x] `turno_chave` para preservar turnos específicos sem sobrescrever o XLSX
+- [ ] Estender 2011–2020 para todos os cursos/campi
+- [?] Definir destino dos 8 registros com `formacao = Não informado`
 - [ ] Confirmar se o padrão dos gráficos deve ser `Demais Chamadas` em vez da Chamada Regular
 - [ ] Validar a conferência opcional do BigQuery em um projeto autorizado pelo usuário
 - [?] Confirmar se `L09` (2018) deve receber uma equivalência moderna
@@ -38,7 +45,9 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] KPIs (última nota, delta, média)
 - [x] Gráfico de evolução e comparação (Chart.js)
 - [x] Tabela ordenável com filtros e exportação CSV
-- [x] Filtros de modalidade, semestre e nota
+- [x] Filtros de curso, formação, campus, modalidade (cota), semestre e nota, com padrão “Todos/Todas”
+- [x] Tabela paginada (100 registros por página)
+- [x] Exportação CSV com todos os campos canônicos
 - [x] Avisos visuais para legado e turno oficial
 - [x] Estado vazio explícito
 - [x] Link para PDF/XLSX de origem em cada registro
@@ -49,3 +58,9 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Workflow de deploy do Pages
 - [x] Issue automática em caso de falha
 - [ ] Validar execução real dos workflows após o segundo push
+
+## Estado da entrega (2026-11-27)
+- [x] Base regenerada: 4.289 registros, 78 cursos, 6 campi, 27 colunas e `schema_version = 2.2`
+- [x] Validações locais: `python -m pytest -q` (11/11), `node --check assets/app.js`, `py_compile` e `git diff --check`
+- [x] Documentação de cotas, README, dicionário, changelog e skill atualizados
+- [ ] Reiniciar o OpenCode para carregar a skill `cotas-sisu` e confirmar com uma pergunta de teste sobre `LB_EP`

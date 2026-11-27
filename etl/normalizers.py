@@ -5,8 +5,20 @@ from __future__ import annotations
 import re
 import unicodedata
 
-CURSO_NORMALIZADO = "Ciências Sociais - Licenciatura"
-CAMPUS_NORMALIZADO = "Fortaleza"
+FORMACOES_CANONICAS = ("Licenciatura", "Bacharelado", "Tecnólogo", "Não informado")
+_PALAVRAS_PEQUENAS = {"da", "de", "do", "das", "dos", "e"}
+_CAMPUS_CANONICOS = (
+    ("ITAPAJ", "Itapajé"),
+    ("CRATEUS", "Crateús"),
+    ("QUIXADA", "Quixadá"),
+    ("SOBRAL", "Sobral"),
+    ("RUSSAS", "Russas"),
+    ("FORTALEZA", "Fortaleza"),
+)
+_FORMACAO_FINAL_RE = re.compile(
+    r"\s*[-–—(\[]?\s*(Licenciatura|Bacharelado|Tecn[óo]logo)\s*[)\]]?\s*$",
+    flags=re.IGNORECASE,
+)
 
 MODALIDADES_MODERNAS = {
     "AC",
@@ -45,6 +57,70 @@ def espacos_normalizados(valor: object) -> str:
     return " ".join(sem_acentos(valor).upper().split())
 
 
+def _titulo(valor: object) -> str:
+    partes = str(valor or "").strip().split()
+    if not partes:
+        return ""
+    ajustadas = []
+    for posicao, parte in enumerate(partes):
+        if posicao and parte.lower() in _PALAVRAS_PEQUENAS:
+            ajustadas.append(parte.lower())
+        elif parte.isupper() and len(parte) <= 5:
+            ajustadas.append(parte)
+        else:
+            ajustadas.append(parte.capitalize())
+    return " ".join(ajustadas)
+
+
+def normalizar_ies(valor: object) -> str:
+    texto = espacos_normalizados(valor)
+    if "UFC" in texto.split() or "FEDERAL DO CEARA" in texto:
+        return "UFC"
+    return _titulo(valor) or "Não informado"
+
+
+def normalizar_formacao(valor: object) -> str:
+    texto = espacos_normalizados(valor)
+    if "LICENCIATURA" in texto:
+        return "Licenciatura"
+    if "BACHARELADO" in texto:
+        return "Bacharelado"
+    if "TECNOL" in texto:
+        return "Tecnólogo"
+    return "Não informado"
+
+
+def separar_curso_formacao(
+    curso: object, formacao: object = ""
+) -> tuple[str, str, str, str]:
+    texto = str(curso or "").strip()
+    encontrada = ""
+    correspondencia = _FORMACAO_FINAL_RE.search(texto)
+    if correspondencia:
+        encontrada = correspondencia.group(1)
+        texto = texto[: correspondencia.start()].strip(" -–—([")
+    formacao_fonte = str(formacao or "").strip()
+    formacao_canonical = normalizar_formacao(formacao_fonte)
+    if formacao_canonical == "Não informado":
+        formacao_canonical = normalizar_formacao(encontrada)
+    return (
+        _titulo(texto) or "Não informado",
+        texto,
+        formacao_canonical,
+        formacao_fonte or encontrada,
+    )
+
+
+def normalizar_campus(valor: object, municipio: object = "") -> str:
+    texto = espacos_normalizados(valor)
+    if not texto:
+        texto = espacos_normalizados(municipio)
+    for sinal, nome in _CAMPUS_CANONICOS:
+        if sinal in texto:
+            return nome
+    return _titulo(valor or municipio) or "Não informado"
+
+
 def normalizar_modalidade(
     valor: object, incluir_legacy: bool = True
 ) -> tuple[str, bool, str] | None:
@@ -78,7 +154,7 @@ def modalidade_por_descricao(
     quilombola = "QUILOMBOLA" in texto or "REMANESCENTE" in texto
 
     if quilombola:
-        return (("LB_Q", True, "LB_Q") if renda else ("LI_Q", False, "LI_Q"))
+        return (("LB_Q", False, "LB_Q") if renda else ("LI_Q", False, "LI_Q"))
     if deficiencia and ppi and renda:
         return ("L10", True, "L10")
     if deficiencia and ppi:
@@ -134,14 +210,3 @@ def parse_nota(valor: object) -> float | None:
     if nota <= 0 or nota > 1000:
         return None
     return round(nota, 2)
-
-
-def e_curso_alvo(curso: object, formacao: object) -> bool:
-    return (
-        "CIENCIAS SOCIAIS" in espacos_normalizados(curso)
-        and "LICENCIATURA" in espacos_normalizados(formacao)
-    )
-
-
-def e_campus_fortaleza(campus: object, municipio: object = "") -> bool:
-    return "FORTALEZA" in espacos_normalizados(campus) or "FORTALEZA" in espacos_normalizados(municipio)

@@ -4,6 +4,20 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-11-27
+
+### Adicionado
+- Coleta 2021+ de todos os cursos e campi da UFC: 4.289 registros, 78 cursos e 6 campi.
+- Colunas `ies`, `ies_original`, `curso`, `curso_original`, `formacao`, `formacao_original`, `campus`, `campus_original`, `municipio_campus`, `turno_chave` e `turno_oficial_xlsx`.
+- Filtros de formação e campus, tabela paginada e exportação com todos os campos canônicos.
+- Referência `docs/COTAS_SISU.md` e skill `cotas-sisu` com regras oficiais de cotas da UFC.
+
+### Alterado
+- Parser 2021+ passou a ser genérico e usar o vocabulário do XLSX; corrigidas leituras de 2022, 2023 e 2025.
+- Chave de deduplicação agora usa `turno_chave`, preservando turnos específicos do PDF sem sobrescrever o turno do XLSX.
+- `schema_version` do JSON passou para `2.2`.
+- README e dicionário de dados reescritos para o escopo ampliado.
+
 ## [0.3.0] - 2026-11-27
 
 ### Adicionado

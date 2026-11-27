@@ -22,7 +22,7 @@ Página índice: <https://sisu.ufc.br/pt/notas-de-corte-2/>
 | SISU 2015 | https://sisu.ufc.br/wp-content/uploads/2014/02/notas-de-corte-2015.pdf | Colunas AC/L1-L4 |
 | SISU 2014 | https://sisu.ufc.br/wp-content/uploads/2014/02/notas-de-corte-2014.pdf | Colunas AC/L1-L4 |
 | SISU 2013 | https://sisu.ufc.br/wp-content/uploads/2014/02/notas-de-corte-2013.pdf | Códigos AC/L2/L4 |
-| SISU 2012/2 | https://sisu.ufc.br/wp-content/uploads/2014/02/notas-de-corte-2012-2.pdf | Sem registros do curso alvo |
+| SISU 2012/2 | https://sisu.ufc.br/wp-content/uploads/2014/02/notas-de-corte-2012-2.pdf | Sem registros interpretáveis |
 | SISU 2012/1 | https://sisu.ufc.br/wp-content/uploads/2014/02/notas-de-corte-2012-1.pdf | Sem cotas discriminadas |
 | SISU 2011 | https://sisu.ufc.br/wp-content/uploads/2014/02/notas-de-corte-2011.pdf | Sem cotas discriminadas |
 
@@ -55,14 +55,21 @@ Cada planilha possui uma aba `inscricao_*` com colunas como `NO_IES`, `NO_CAMPUS
 
 **Conclusão:** para 2021 em diante, a combinação **XLSX do MEC (primário) + PDF da UFC (rastreabilidade e fallback)** é a opção mais estável e auditável. Para 2011–2020, o PDF oficial da UFC é a única fonte disponível no pipeline.
 
-## 4. Achados por edição (Ciências Sociais, Fortaleza)
+### Regras de cota
+
+As regras de interpretação das modalidades estão consolidadas em [`COTAS_SISU.md`](COTAS_SISU.md), com base em:
+
+- [Lei de Cotas — SISU UFC 2026](https://sisu.ufc.br/pt/lei-de-cotas-2026/)
+- [FAQ de cotas — SISU UFC 2026](https://sisu.ufc.br/pt/duvidas-frequentes-2026/lei-de-cotas-2026-faq/)
+
+## 4. Achados por edição (amostra histórica usada na validação)
 
 | Edição | Observação |
 | --- | --- |
 | SISU 1º/2021 | `Licenciatura — L1`: Integral 636,30 e Noturno 660,78 (Chamada Regular). |
 | SISU 2º/2021 | PDF contém apenas o campus de Itapajé; não há registros de Fortaleza. |
 | SISU 2022 | `Licenciatura — L1`: Integral 628,34 e Noturno 630,44. |
-| SISU 2023 | XLSX/Integral `L1`: 659,54. PDF/`Vespertino e Noturno` (código 116834) `L1`: 641,96. São registros distintos, preservados com `turno_oficial`. Há também `CIÊNCIAS SOCIAIS (DIURNO)` (INEP 313982), fora do escopo. |
+| SISU 2023 | XLSX/Integral `L1`: 659,54. PDF/`Vespertino e Noturno` (código 116834) `L1`: 641,96. São registros distintos, preservados com `turno_oficial`/`turno_chave`. `CIÊNCIAS SOCIAIS (DIURNO)` (INEP 313982) também entrou no dataset ampliado. |
 | SISU 2024 | `Licenciatura — Integral — LB_EP` com 655,34. |
 | SISU 2025 | `Integral — LB_EP` com 666,84 no XLSX e no PDF (extração com `pdfplumber`). |
 | SISU 2020 | PDF com modalidades `AC`, `L1`, `L2`, `L5`, `L6`, `L10` e `L14`; sem XLSX. |
@@ -73,7 +80,7 @@ Cada planilha possui uma aba `inscricao_*` com colunas como `NO_IES`, `NO_CAMPUS
 | SISU 2015 | Colunas `AC`, `L1`, `L2`, `L3`, `L4`, sem nota final. |
 | SISU 2014 | Colunas `AC`, `L1`, `L2`, `L3`, `L4`, sem nota final. |
 | SISU 2013 | Códigos `AC`, `L2` e `L4`; sem nota final explícita. |
-| SISU 2012/2 | PDF não contém `Ciências Sociais — Licenciatura` em Fortaleza. |
+| SISU 2012/2 | PDF não traz registros interpretáveis pela pipeline. |
 | SISU 2012/1 | Duas notas por linha, sem cotas discriminadas; linhas do curso vêm quebradas entre `Fortaleza` e o fechamento do parêntese. |
 | SISU 2011 | Duas notas por linha, sem cotas discriminadas (`1ª Chamada` e `Final`). |
 

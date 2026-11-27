@@ -4,17 +4,25 @@ from __future__ import annotations
 
 from collections import Counter
 
-from etl.normalizers import MODALIDADES_VALIDAS
+from etl.normalizers import FORMACOES_CANONICAS, MODALIDADES_VALIDAS
 from etl.records import chave
 
 CAMPOS_OBRIGATORIOS = (
     "ano",
     "semestre",
     "edicao_sisu",
+    "ies",
+    "ies_original",
     "curso",
+    "curso_original",
+    "formacao",
+    "formacao_original",
     "campus",
+    "campus_original",
+    "municipio_campus",
     "turno",
     "turno_oficial",
+    "turno_chave",
     "modalidade",
     "modalidade_original",
     "equivalencia_legacy",
@@ -32,6 +40,7 @@ TURNOS_VALIDOS = {
     "Matutino e Vespertino",
 }
 TURNOS_OFICIAIS_VALIDOS = TURNOS_VALIDOS
+TURNOS_CHAVE_VALIDOS = TURNOS_OFICIAIS_VALIDOS
 
 
 def validar(registros: list[dict]) -> list[str]:
@@ -54,6 +63,10 @@ def validar(registros: list[dict]) -> list[str]:
             erros.append(f"Registro {posicao}: turno inválido '{registro.get('turno')}'")
         if registro.get("turno_oficial") not in TURNOS_OFICIAIS_VALIDOS:
             erros.append(f"Registro {posicao}: turno oficial inválido '{registro.get('turno_oficial')}'")
+        if registro.get("turno_chave") not in TURNOS_CHAVE_VALIDOS:
+            erros.append(f"Registro {posicao}: turno chave inválido '{registro.get('turno_chave')}'")
+        if registro.get("formacao") not in FORMACOES_CANONICAS:
+            erros.append(f"Registro {posicao}: formação inválida '{registro.get('formacao')}'")
         if registro.get("modalidade") not in MODALIDADES_VALIDAS:
             erros.append(f"Registro {posicao}: modalidade inválida '{registro.get('modalidade')}'")
         for campo in ("nota_corte", "nota_corte_chamada_regular"):

@@ -8,6 +8,10 @@
 4. **Edições:** manter **ambas as edições por ano** e gravar o campo `semestre` no CSV da pipeline.
 5. **Período:** incluir 2026 assim que for publicado; descoberta automática implementada para novos PDFs/XLSX.
 6. **Frontend:** Chart.js aceito; React/Vue não trariam vantagem para um site sem build.
+7. **Escopo ampliado:** a partir de 2021, incluir **todos os cursos e campi da UFC**, mantendo `ies = UFC` como filtro fixo.
+8. **Faseamento:** implementar primeiro 2021+ via XLSX do MEC + PDF da UFC; estender os PDFs históricos 2011–2020 depois.
+9. **Campos:** manter **valor canônico + valor original** para IES, curso, formação, campus e turno; nunca descartar `modalidade_original`.
+10. **Conceitos:** `formacao` (Licenciatura/Bacharelado) e `modalidade` (cota) são filtros separados e nunca inferidos um do outro.
 
 ## Reexplicação da pergunta 3
 
@@ -51,10 +55,14 @@ Decisões adotadas para viabilizar a coleta com PDFs antigos:
 3. `L3`/`L4` (até 2016) equivalem a `LI_EP`/`LI_PPI` e foram renomeados para `L5`/`L6` em 2017. Guardamos o código original em `modalidade_original`.
 4. Códigos com zero à esquerda (`L01`, `L02`, `L05`, `L06`, `L09`) são normalizados; `L09` vira `L9` e permanece sem equivalência confirmada.
 5. `Diurno` e `Matutino e Vespertino` são normalizados para `Integral`, com rótulo preservado em `turno_oficial`.
-6. 2012/2 não contém o curso alvo; a edição fica no catálogo com zero registros.
+6. 2012/2 não traz registros interpretáveis; a edição fica no catálogo com zero registros.
+7. Esses anos mantêm o recorte original dos PDFs (Ciências Sociais/Fortaleza). A extensão para todos os cursos/campi históricos está em aberto.
 
 ## Ainda em aberto
 
 - O dashboard deve trocar o padrão dos gráficos para `Demais Chamadas`? Hoje o padrão é `Chamada Regular`; o seletor de nota está implementado.
 - O workflow deve criar a issue automaticamente quando a coleta falhar? Hoje ele comenta/cria issue apenas se houver `data/issue_payload.md`, comportamento já ativo.
 - Deseja vender o Chart.js no repositório para funcionar totalmente offline? Hoje ele vem de CDN.
+- Os PDFs 2011–2020 devem passar a cobrir todos os cursos/campi, seguindo o padrão adotado para 2021+?
+- `turno_chave` deve virar filtro explícito no dashboard ou permanece apenas como chave de auditoria/exportação?
+- Qual o destino dos 8 registros com `formacao = Não informado` e dos códigos `L9`, `L10`, `L13`, `L14` sem equivalência confirmada?

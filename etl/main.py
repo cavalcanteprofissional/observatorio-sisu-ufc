@@ -26,10 +26,19 @@ CAMPOS_CSV = (
     "ano",
     "semestre",
     "edicao_sisu",
+    "ies",
+    "ies_original",
     "curso",
+    "curso_original",
+    "formacao",
+    "formacao_original",
     "campus",
+    "campus_original",
+    "municipio_campus",
     "turno",
     "turno_oficial",
+    "turno_chave",
+    "turno_oficial_xlsx",
     "modalidade",
     "modalidade_original",
     "equivalencia_legacy",
@@ -118,7 +127,7 @@ def escrever(registros: list[dict], data_coleta: str) -> None:
     json_temp.write_text(
         json.dumps(
             {
-                "schema_version": "2.1",
+                "schema_version": "2.2",
                 "atualizado_em": data_coleta,
                 "fonte_canonical": "data/notas_corte.csv",
                 "registros": registros_json,
@@ -175,10 +184,12 @@ def main(argv: list[str] | None = None) -> int:
     incluir_legacy = not args.exclude_legacy
 
     for edicao in edicoes:
+        vocabulario_xlsx: list[dict] = []
         if args.source in ("auto", "xlsx") and edicao.xlsx_url:
             try:
                 arquivo = baixar(edicao.xlsx_url, CACHE, refresh=args.refresh)
                 encontrados = parse_xlsx(arquivo, edicao, incluir_legacy, data_coleta)
+                vocabulario_xlsx = encontrados
                 for registro in encontrados:
                     por_chave[chave(registro)] = registro
             except Exception as exc:
@@ -189,7 +200,12 @@ def main(argv: list[str] | None = None) -> int:
             try:
                 arquivo = baixar(edicao.pdf_url, CACHE, refresh=args.refresh)
                 encontrados = parse_pdf(
-                    arquivo, edicao, incluir_legacy, args.preservar_vespertino, data_coleta
+                    arquivo,
+                    edicao,
+                    incluir_legacy,
+                    args.preservar_vespertino,
+                    data_coleta,
+                    vocabulario_xlsx,
                 )
                 for registro in encontrados:
                     chave_registro = chave(registro)
@@ -199,9 +215,22 @@ def main(argv: list[str] | None = None) -> int:
                         continue
                     if existente["nota_corte_chamada_regular"] != registro["nota_corte_chamada_regular"]:
                         divergencias.append(
-                            f"{edicao.edicao_sisu}/{registro['turno_oficial']}/{registro['modalidade_original']}: "
+                            f"{edicao.edicao_sisu}/{registro['curso']}/"
+                            f"{registro['formacao']}/{registro['campus']}/"
+                            f"{registro['turno_oficial']}/{registro['modalidade_original']}: "
                             f"PDF={registro['nota_corte_chamada_regular']} "
                             f"XLSX={existente['nota_corte_chamada_regular']} (XLSX prevalece)"
+                        )
+                    oficial_xlsx = existente.get("turno_oficial_xlsx") or existente.get(
+                        "turno_oficial", ""
+                    )
+                    oficial_pdf = registro.get("turno_oficial", "")
+                    if oficial_pdf and oficial_pdf != oficial_xlsx and oficial_pdf != registro["turno"]:
+                        existente["turno_oficial_xlsx"] = oficial_xlsx
+                        existente["turno_oficial"] = oficial_pdf
+                        observacao = existente.get("observacao", "")
+                        existente["observacao"] = (
+                            f"{observacao}; turno oficial detalhado pelo PDF".strip("; ")
                         )
                     existente["nota_corte_demais_chamadas"] = registro["nota_corte_demais_chamadas"]
             except Exception as exc:
@@ -217,6 +246,9 @@ def main(argv: list[str] | None = None) -> int:
             r["ano"],
             r["semestre"],
             r["edicao_sisu"],
+            r["curso"],
+            r["formacao"],
+            r["campus"],
             r["turno_oficial"],
             r["modalidade"],
         ),
@@ -242,7 +274,9 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Dry-run: {len(registros)} registro(s) válido(s).")
         for registro in registros:
             print(
-                f"  {registro['ano']}/{registro['semestre']} {registro['turno']:<8} "
+                f"  {registro['ano']}/{registro['semestre']} "
+                f"{registro['curso'][:28]:<28} {registro['formacao'][:13]:<13} "
+                f"{registro['campus'][:14]:<14} {registro['turno']:<8} "
                 f"{registro['modalidade_original']:<10} "
                 f"{registro['nota_corte']:.2f} "
                 f"[{registro['fonte_tipo']}]"

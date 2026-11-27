@@ -3,11 +3,19 @@
 from etl.catalog import Edicao, semestre_da_edicao
 from etl.normalizers import (
     modalidade_por_descricao,
+    normalizar_campus,
     normalizar_modalidade,
     normalizar_turno,
     parse_nota,
+    separar_curso_formacao,
 )
-from etl.pdf_parser import _parse_colunas, _parse_sem_cota, parse_linha
+from etl.pdf_parser import (
+    _indice_vocabulario,
+    _parse_colunas,
+    _parse_sem_cota,
+    parse_linha,
+    parse_linha_generica,
+)
 from etl.records import novo_registro
 from etl.validator import proteger, validar
 
@@ -41,6 +49,22 @@ def test_turnos():
     assert normalizar_turno("Noturno") == "Noturno"
     assert normalizar_turno("Vespertino e Noturno") == "Integral"
     assert normalizar_turno("Vespertino e Noturno", preservar_vespertino=True) == "Vespertino e Noturno"
+
+
+def test_curso_formacao_e_campus():
+    assert separar_curso_formacao("Ciências Sociais - Licenciatura", "Licenciatura")[:3] == (
+        "Ciências Sociais",
+        "Ciências Sociais",
+        "Licenciatura",
+    )
+    assert separar_curso_formacao("ENGENHARIA AMBIENTAL E SANITÁRIA", "Bacharelado")[:3] == (
+        "Engenharia Ambiental e Sanitária",
+        "ENGENHARIA AMBIENTAL E SANITÁRIA",
+        "Bacharelado",
+    )
+    assert normalizar_campus("Campus UFC Sobral") == "Sobral"
+    assert normalizar_campus("CAMPUS DA UFC EM SOBRAL", "Sobral") == "Sobral"
+    assert normalizar_campus("", "Fortaleza") == "Fortaleza"
 
 
 def test_nota_e_semestre():
@@ -80,6 +104,64 @@ def test_parse_linha_pdf_com_duas_notas():
         False,
         "2026-11-27",
     ) is None
+
+
+def test_parse_linha_generica_com_vocabulario():
+    vocabulario = [
+        {
+            "ies": "UFC",
+            "ies_original": "UNIVERSIDADE FEDERAL DO CEARÁ",
+            "curso": "Ciência da Computação",
+            "curso_original": "CIÊNCIA DA COMPUTAÇÃO",
+            "formacao": "Bacharelado",
+            "formacao_original": "Bacharelado",
+            "campus": "Crateús",
+            "campus_original": "Campus da UFC em Crateús",
+            "municipio_campus": "Crateús",
+        }
+    ]
+    itens = _indice_vocabulario(vocabulario)
+    registro = parse_linha_generica(
+        "1272079Crateús Crateús Ciência da Computação Bacharelado Integral AC 682,42",
+        EDICAO,
+        False,
+        False,
+        "2026-11-27",
+        itens,
+    )
+    assert registro is not None
+    assert registro["curso"] == "Ciência da Computação"
+    assert registro["formacao"] == "Bacharelado"
+    assert registro["campus"] == "Crateús"
+    assert registro["modalidade"] == "AC"
+    assert registro["nota_corte_chamada_regular"] == 682.42
+
+    historico = parse_linha_generica(
+        "13982 Fortaleza Centro de Ciências (CC) Ciências Sociais Licenciatura Noturno L01 649,56 626,74",
+        EDICAO,
+        True,
+        False,
+        "2026-11-27",
+        _indice_vocabulario(
+            [
+                {
+                    "ies": "UFC",
+                    "ies_original": "UFC",
+                    "curso": "Ciências Sociais",
+                    "curso_original": "CIÊNCIAS SOCIAIS",
+                    "formacao": "Licenciatura",
+                    "formacao_original": "Licenciatura",
+                    "campus": "Fortaleza",
+                    "campus_original": "Fortaleza",
+                    "municipio_campus": "Fortaleza",
+                }
+            ]
+        ),
+    )
+    assert historico is not None
+    assert historico["modalidade"] == "LB_EP"
+    assert historico["modalidade_original"] == "L01"
+    assert historico["nota_corte_demais_chamadas"] == 626.74
 
 
 def test_parse_pdf_anos_sem_cota():
@@ -152,6 +234,9 @@ def test_parse_linha_codigos_historicos():
 def test_validacao_e_protecao():
     registro = novo_registro(
         edicao=EDICAO,
+        curso="Ciências Sociais",
+        formacao="Licenciatura",
+        campus="Fortaleza",
         turno="Integral",
         turno_oficial="Integral",
         modalidade=("LB_EP", False, "LB_EP"),

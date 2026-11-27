@@ -10,7 +10,7 @@
 | F4 | Gráfico de linha com séries por turno e hover | Implementado (Chart.js) |
 | F5 | Gráfico de barras comparativo por ano | Implementado |
 | F6 | Tabela com todos os registros, ordenação e filtros | Implementado |
-| F7 | Filtros globais: ano, semestre, modalidade, turno e nota | Implementado |
+| F7 | Filtros globais: ano, curso, formação, campus, semestre, modalidade (cota), turno e nota, com padrão “Todos/Todas” | Implementado |
 | F8 | Estado vazio/indisponível explícito | Implementado |
 | F9 | Rastreabilidade por registro (PDF/XLSX) | Implementado |
 | F10 | Exportação CSV da tabela filtrada | Implementado |
@@ -24,6 +24,11 @@
 | F18 | Registro de divergências e alterações da base em documentação | Implementado |
 | F19 | Cobertura histórica 2011–2020 com formatos antigos de PDF | Implementado |
 | F20 | Filtros para turnos históricos (`Diurno`, `Matutino e Vespertino`) | Implementado |
+| F21 | Todos os cursos e campi da UFC a partir de 2021 | Implementado |
+| F22 | Valor canônico + valor original para IES, curso, formação, campus e turno | Implementado |
+| F23 | `turno_chave` para não fundir turnos oficiais diferentes na deduplicação | Implementado |
+| F24 | Tabela paginada e exportação com 27 colunas | Implementado |
+| F25 | Referência de cotas e skill para interpretação das modalidades | Implementado |
 
 ## Não funcionais
 
@@ -34,7 +39,7 @@
 | N3 | Custo zero | GitHub Actions + Pages + CDN do Chart.js |
 | N4 | Separação ETL / dados / frontend | Diretórios `etl/`, `data/`, `assets/` |
 | N5 | Resiliência a mudança de layout | Parsing por padrão de texto + XLSX como fonte primária |
-| N6 | Rastreabilidade e auditoria | `fonte_pdf`, `fonte_xlsx`, `data_coleta`, `fonte_tipo`, `turno_oficial` |
+| N6 | Rastreabilidade e auditoria | `fonte_pdf`, `fonte_xlsx`, `data_coleta`, `fonte_tipo`, campos `_original`, `turno_chave` |
 | N7 | Qualidade dos dados | Validação de campos, faixa de nota, duplicatas e comparação com dataset anterior |
 | N8 | Privacidade | Apenas dados públicos agregados; nenhum dado pessoal do BigQuery importado |
 | N9 | Acessibilidade/responsividade | Layout fluido, rótulos nos controles, tabela com cabeçalhos |

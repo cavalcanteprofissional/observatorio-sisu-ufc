@@ -4,6 +4,18 @@ Arquivo canônico: `data/notas_corte.csv`. O JSON é gerado **a partir dele** pe
 
 ## Histórico
 
+### 2026-11-27 — v2.2.0
+
+- Base ampliada de 149 para **4.289 registros**, mantendo o recorte `ies = UFC` e cobrindo 2011–2025.
+- A partir de 2021, passaram a ser coletados **todos os cursos e campi da UFC**, não apenas `Ciências Sociais — Licenciatura` em Fortaleza: 78 cursos e 6 campi no dataset gerado.
+- `curso`, `formacao` e `campus` viraram campos próprios, sempre acompanhados de `_original` com o texto da fonte. A normalização usa `FORMACOES_CANONICAS`: `Licenciatura`, `Bacharelado`, `Tecnólogo` e `Não informado`.
+- O parser 2021+ passou a ser genérico: usa o vocabulário do XLSX para curso/formação/campus, aceita colunas em ordens diferentes e trata `-`/`NAO SE APLICA` como nota vazia. Isso resolveu o formato de 2022 e as notas duplicadas de 2023/2025.
+- `turno` continua agrupando séries; `turno_oficial` preserva o rótulo da fonte; novo campo `turno_chave` passou a defender a deduplicação, evitando que `Integral` do XLSX sobrescreva `Vespertino e Noturno` ou `Matutino e Vespertino` do PDF.
+- `modalidade_por_descricao` passou a marcar `LB_Q` e `LI_Q` com `equivalencia_legacy = False`, refletindo a inclusão de quilombolas em 2024.
+- `turno_oficial_xlsx` preserva o rótulo bruto da planilha quando o PDF traz um turno mais detalhado.
+- `data/notas_corte.json` passou a usar `schema_version = 2.2` e 27 colunas por registro.
+- Documentação de cotas criada em `docs/COTAS_SISU.md` e skill `cotas-sisu` adicionada em `.opencode/skills/cotas-sisu/SKILL.md`.
+
 ### 2026-11-27 — v2.1.0
 
 - Base ampliada de 56 para **149 registros**, cobrindo 2011–2025.

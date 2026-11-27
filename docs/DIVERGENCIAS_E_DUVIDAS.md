@@ -24,7 +24,7 @@ Conclusão: BigQuery fica apenas como conferência opcional (`python -m etl.bigq
 ## Edições dentro do ano
 
 - `SISU 1º/2021`, `SISU 2º/2021`, `SISU 2022/1`, `SISU 2022/2`, `SISU 2023/1` e `SISU 2023/2` estão no catálogo com `semestre` `1` ou `2`.
-- Para Fortaleza, as edições `2º/2021`, `2022/2` e `2023/2` **não produziram registros**: os PDFs são os mesmos das primeiras edições e os XLSX não trazem o curso/alvo. Isso está registrado, não é falha de parsing.
+- As edições `2º/2021`, `2022/2` e `2023/2` **não produziram registros**: os PDFs são os mesmos das primeiras edições e os XLSX não trazem dados novos. Isso está registrado, não é falha de parsing.
 - `SISU 2024` e `SISU 2025` são edições únicas; recebem `semestre = "1"`.
 - 2026 ainda não tinha XLSX publicado em 2026-11-27. O módulo `etl/discovery.py` procura links novos nas páginas oficiais e só cria a edição quando PDF e XLSX existem.
 
@@ -35,7 +35,7 @@ Por decisão do usuário, o valor é mapeado para `Integral`. Ainda assim:
 - em 2023, as linhas do PDF usam o código de curso `116834`, historicamente associado ao turno Noturno;
 - o XLSX de 2023/1 traz registros de `Integral` com notas diferentes das do PDF.
 
-Para não misturar séries diferentes, o CSV mantém `turno` (`Integral`) e `turno_oficial` (`Vespertino e Noturno`). A chave de deduplicação usa `turno_oficial`. O dashboard exibe aviso quando `turno_oficial != turno`.
+Para não misturar séries diferentes, o CSV mantém `turno` (`Integral`), `turno_oficial` (`Vespertino e Noturno`) e `turno_chave` (o próprio rótulo do PDF). A chave de deduplicação usa `turno_chave`, então o PDF específico e o `Integral` do XLSX coexistem sem sobrescrever um ao outro. O dashboard exibe aviso quando `turno_oficial != turno`.
 
 ## Modalidades legadas
 
@@ -77,6 +77,14 @@ Ao longo do trabalho, uma versão inicial mapeava incorretamente `L14` para `LB_
 
 `Diurno` (2011/2012) e `Matutino e Vespertino` (2014) passaram a integrar `turno_oficial`. Por decisão de consistência com as séries posteriores, ambos são normalizados para `turno = Integral`, preservando o rótulo da fonte. O frontend oferece filtros e KPIs para esses rótulos.
 
-## Curso separado
+## Curso e formação separados
 
-Em 2023 existe também `CIÊNCIAS SOCIAIS (DIURNO)` (INEP `313982`, turno integral) além da `Licenciatura` analisada aqui. Como o escopo do usuário é Licenciatura, o curso Diurno continua fora do dataset.
+Até a v2.1, o projeto ficava restrito a `Ciências Sociais — Licenciatura` em Fortaleza. Na v2.2, `curso` e `formacao` viraram colunas independentes e o parser 2021+ usa o vocabulário do XLSX para aceitar qualquer curso/câmpus da UFC. Isso inclui, por exemplo, `CIÊNCIAS SOCIAIS (DIURNO)` (INEP `313982`), que antes ficava fora do dataset.
+
+O campo `formacao_original` preserva o texto da fonte. Quando a planilha não permite inferir o grau, a pipeline grava `formacao = Não informado` em vez de inventar uma formação. Isso ocorre em 8 registros atualmente.
+
+## Escopo atual da base
+
+A base gerada em 2026-11-27 contém 4.289 registros, 78 cursos e 6 campi (`Fortaleza`, `Sobral`, `Crateús`, `Quixadá`, `Russas`, `Itapajé`). A distribuição de formação é 3.198 Bacharelados, 966 Licenciaturas, 117 Tecnólogos e 8 `Não informado`. As divergências automáticas ficam em `data/divergencias_coletadas.md`.
+
+Os PDFs 2011–2020 continuam com o recorte original disponível nessas fontes; a extensão desses anos para todos os cursos/campi está registrada em `docs/OPEN_QUESTIONS.md`.

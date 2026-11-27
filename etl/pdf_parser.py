@@ -14,11 +14,13 @@ from pathlib import Path
 from etl.catalog import Edicao
 from etl.normalizers import (
     detectar_turno_oficial,
-    e_campus_fortaleza,
     espacos_normalizados,
+    normalizar_campus,
+    normalizar_formacao,
     normalizar_modalidade,
     normalizar_turno,
     parse_nota,
+    separar_curso_formacao,
 )
 from etl.records import novo_registro
 
@@ -32,6 +34,30 @@ _NOTAS_RE = re.compile(rf"(?<!\d){_NUMERO_PADRAO}(?!\d)")
 _ANOS_SEM_COTA = {2011, 2012}
 _ANOS_COLUNAS = {2014, 2015}
 _COLUNAS_ANTIGAS = ("AC", "L1", "L2", "L3", "L4")
+_NOTA_OU_NA = r"(?:\d{1,3}[.,]\d{1,2}|NAO SE APLICA|-)"
+_TAIL_RE = re.compile(
+    rf"\s+(?P<modalidade>AC|LB_[A-Z_]+|LI_[A-Z_]+|L\d{{1,2}})\s+"
+    rf"(?P<notas>{_NOTA_OU_NA}(?:\s+{_NOTA_OU_NA})?)\s*$"
+)
+_TURNO_RE = re.compile(
+    r"\b(?P<turno>VESPERTINO E NOTURNO|MATUTINO E VESPERTINO|INTEGRAL|NOTURNO|DIURNO)\b"
+)
+_FORMACAO_INICIO_RE = re.compile(r"^(?P<formacao>LICENCIATURA|BACHARELADO|TECNOLOGO)\b\s*")
+_FORMACAO_FINAL_RE = re.compile(r"\s+(?P<formacao>LICENCIATURA|BACHARELADO|TECNOLOGO)$")
+
+
+def _dados_historicos() -> dict:
+    curso, curso_original, formacao, formacao_original = separar_curso_formacao(
+        "Ciências Sociais - Licenciatura", "Licenciatura"
+    )
+    return {
+        "curso": curso,
+        "curso_original": curso_original,
+        "formacao": formacao,
+        "formacao_original": formacao_original,
+        "campus": "Fortaleza",
+        "campus_original": "Fortaleza",
+    }
 
 
 def parse_linha(
@@ -63,13 +89,15 @@ def parse_linha(
     if turno is None or turno_oficial is None or not notas_validas:
         logger.debug("Linha rejeitada (turno/nota): %s", linha[:160])
         return None
-    if not e_campus_fortaleza(texto):
+    if "FORTALEZA" not in texto:
         return None
 
     return novo_registro(
         edicao=edicao,
+        **_dados_historicos(),
         turno=turno,
         turno_oficial=turno_oficial,
+        turno_chave=turno_oficial,
         modalidade=modalidade,
         nota_chamada_regular=notas_validas[0],
         nota_demais_chamadas=notas_validas[1] if len(notas_validas) > 1 else None,
@@ -105,8 +133,10 @@ def _parse_sem_cota(
             registros.append(
                 novo_registro(
                     edicao=edicao,
+                    **_dados_historicos(),
                     turno=turno,
                     turno_oficial=turno_oficial,
+                    turno_chave=turno_oficial,
                     modalidade=("AC", False, "AC"),
                     nota_chamada_regular=parse_nota(encontrado.group(2)),
                     nota_demais_chamadas=parse_nota(encontrado.group(3)),
@@ -137,7 +167,7 @@ def _parse_colunas(
     registros: list[dict] = []
     for linha in texto_pagina.splitlines():
         texto = espacos_normalizados(linha)
-        if not e_campus_fortaleza(texto):
+        if "FORTALEZA" not in texto:
             continue
         if "CIENCIAS SOCIAIS" not in texto or "LICENCIATURA" not in texto:
             continue
@@ -152,8 +182,10 @@ def _parse_colunas(
             registros.append(
                 novo_registro(
                     edicao=edicao,
+                    **_dados_historicos(),
                     turno=turno,
                     turno_oficial=turno_oficial,
+                    turno_chave=turno_oficial,
                     modalidade=modalidade,
                     nota_chamada_regular=nota,
                     nota_demais_chamadas=None,
@@ -165,12 +197,132 @@ def _parse_colunas(
     return registros
 
 
+def _indice_vocabulario(vocabulario: list[dict] | None) -> list[dict]:
+    itens: list[dict] = []
+    for registro in vocabulario or []:
+        cursos = {
+            espacos_normalizados(registro.get("curso")),
+            espacos_normalizados(registro.get("curso_original")),
+        } - {""}
+        campi = {
+            espacos_normalizados(registro.get("campus")),
+            espacos_normalizados(registro.get("campus_original")),
+        } - {""}
+        if cursos:
+            itens.append({"cursos": cursos, "campi": campi, "registro": registro})
+    return sorted(itens, key=lambda item: max(len(valor) for valor in item["cursos"]), reverse=True)
+
+
+def _curso_por_sufixo(prefixo: str, itens: list[dict]) -> tuple[dict, str] | None:
+    for item in itens:
+        for curso in sorted(item["cursos"], key=len, reverse=True):
+            if prefixo.endswith(curso):
+                return item, curso
+    return None
+
+
+def _campus_no_texto(texto: str, itens: list[dict]) -> tuple[dict, str] | None:
+    candidatos = [
+        (valor, item)
+        for item in itens
+        for valor in item["campi"]
+        if valor and valor in texto
+    ]
+    if not candidatos:
+        return None
+    valor, item = max(candidatos, key=lambda par: len(par[0]))
+    return item, valor
+
+
+def parse_linha_generica(
+    linha: str,
+    edicao: Edicao,
+    incluir_legacy: bool,
+    preservar_vespertino: bool,
+    data_coleta: str,
+    itens: list[dict],
+) -> dict | None:
+    if not itens:
+        return None
+    texto = espacos_normalizados(linha)
+    cauda = _TAIL_RE.search(texto)
+    if cauda is None:
+        return None
+    prefixo = texto[: cauda.start()].strip()
+    turno_encontrado = _TURNO_RE.search(prefixo)
+    if turno_encontrado is None:
+        return None
+    antes = prefixo[: turno_encontrado.start()].strip()
+    depois = prefixo[ turno_encontrado.end() :].strip()
+
+    formacao_pdf = ""
+    formacao_inicial = _FORMACAO_INICIO_RE.match(depois)
+    if formacao_inicial:
+        formacao_pdf = formacao_inicial.group("formacao")
+        depois = depois[formacao_inicial.end() :].strip()
+    else:
+        formacao_final = _FORMACAO_FINAL_RE.search(antes)
+        if formacao_final:
+            formacao_pdf = formacao_final.group("formacao")
+            antes = antes[: formacao_final.start()].strip()
+
+    curso_item = _curso_por_sufixo(antes, itens)
+    if curso_item is None:
+        return None
+    item_curso, curso_normalizado = curso_item
+    restante = f"{antes[: -len(curso_normalizado)]} {depois}".strip()
+    campus_item = _campus_no_texto(restante, itens)
+    if campus_item is None:
+        return None
+    item_campus, campus_normalizado = campus_item
+
+    modalidade = normalizar_modalidade(cauda.group("modalidade"), incluir_legacy)
+    notas = [parse_nota(valor) for valor in cauda.group("notas").split()]
+    turno = normalizar_turno(turno_encontrado.group("turno"), preservar_vespertino)
+    turno_oficial = detectar_turno_oficial(turno_encontrado.group("turno"))
+    if modalidade is None or not notas or notas[0] is None:
+        return None
+    if turno is None or turno_oficial is None:
+        return None
+
+    base_curso = item_curso["registro"]
+    base_campus = item_campus["registro"]
+    formacao = normalizar_formacao(formacao_pdf)
+    formacao_original = formacao_pdf
+    if formacao == "Não informado":
+        formacao = base_curso["formacao"]
+        formacao_original = base_curso.get("formacao_original", "")
+
+    return novo_registro(
+        edicao=edicao,
+        ies=base_curso.get("ies", "UFC"),
+        ies_original=base_curso.get("ies_original", "UFC"),
+        curso=base_curso["curso"],
+        curso_original=base_curso.get("curso_original", ""),
+        formacao=formacao,
+        formacao_original=formacao_original,
+        campus=base_campus["campus"],
+        campus_original=campus_normalizado,
+        municipio_campus=base_campus.get("municipio_campus", ""),
+        turno=turno,
+        turno_oficial=turno_oficial,
+        turno_chave=turno_oficial,
+        modalidade=modalidade,
+        nota_chamada_regular=notas[0],
+        nota_demais_chamadas=notas[1] if len(notas) > 1 else None,
+        fonte_tipo="pdf",
+        data_coleta=data_coleta,
+        observacao="Curso, formação e campus conferidos com o XLSX oficial da edição.",
+    )
+
+
 def parse_pdf(
     caminho: Path,
     edicao: Edicao,
     incluir_legacy: bool,
     preservar_vespertino: bool,
     data_coleta: str,
+    vocabulario: list[dict] | None = None,
 ) -> list[dict]:
     try:
         import pdfplumber
@@ -192,6 +344,15 @@ def parse_pdf(
                         texto, edicao, incluir_legacy, preservar_vespertino, data_coleta
                     )
                 )
+                continue
+            if edicao.ano >= 2021:
+                itens = _indice_vocabulario(vocabulario)
+                for linha in texto.splitlines():
+                    registro = parse_linha_generica(
+                        linha, edicao, incluir_legacy, preservar_vespertino, data_coleta, itens
+                    )
+                    if registro:
+                        registros.append(registro)
                 continue
             for linha in texto.splitlines():
                 registro = parse_linha(

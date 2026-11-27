@@ -57,6 +57,9 @@ th { cursor: pointer; font-size: .85rem; text-transform: uppercase; color: #5264
 tbody tr:hover { background: #f3f8f6; }
 a { color: var(--azul); }
 .vazio { background: #f0f4f2; border-radius: 8px; padding: 1rem; text-align: center; }
+.paginacao { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.paginacao span { color: #52645e; font-size: .9rem; }
+button:disabled { opacity: .5; cursor: not-allowed; }
 .nota-rodape { color: #52645e; font-size: .85rem; }
 .rodape { border-top: 1px solid var(--borda); padding: 1.25rem 0; color: #52645e; font-size: .9rem; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }

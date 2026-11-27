@@ -22,7 +22,7 @@ A UFC publica PDFs com layouts que mudam a cada edição. O MEC publica relatór
 ## Consequências
 
 - A série temporal mistura regras de cotas diferentes; os avisos visuais são obrigatórios.
-- Registros com `turno_oficial = Vespertino e Noturno` e `turno = Integral` coexistem com registros de `Integral` do XLSX; a chave inclui `turno_oficial`.
+- Registros com `turno_oficial = Vespertino e Noturno` e `turno = Integral` coexistem com registros de `Integral` do XLSX; a chave inclui `turno_chave`.
 - Novas edições só entram quando houver PDF e XLSX publicados.
 - Qualquer alteração metodológica precisa ser registrada em `docs/ALTERACOES_DADOS.md` e `docs/DIVERGENCIAS_E_DUVIDAS.md`.
 
