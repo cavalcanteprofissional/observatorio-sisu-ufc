@@ -361,36 +361,56 @@ Validações registradas na última entrega: **11/11** testes Python, **9/9** te
 ## Estrutura do repositório
 
 ```text
-.github/workflows/
-  coleta.yml         # coleta diária/manual, issue de falha e versionamento dos dados
-  deploy.yml         # publicação do site estático no Pages
-.opencode/skills/
-  cotas-sisu/        # regras rápidas de cotas da UFC
-data/
-  notas_corte.csv    # fonte canônica (27 colunas)
-  notas_corte.json   # consumido pelo dashboard (schema 2.2)
-  divergencias_coletadas.md
-docs/
-  assets/
-    dashboard-preview.png
-  COTAS_SISU.md      # referência interpretada das regras oficiais
-  DATA_DICTIONARY.md
-  SOURCES.md
-  ALTERACOES_DADOS.md
-etl/
-  catalog.py / discovery.py
-  sources.py         # download, cache e retry
-  xlsx_parser.py / pdf_parser.py
-  normalizers.py / records.py / validator.py
-  main.py            # orquestração
-assets/
-  app.js             # estado, renderização e eventos
-  filtros.js         # helpers puros e querystring
-  style.css
-index.html
-tests/
-  test_etl.py
-  test_filtros.js
+bi_ufc/
+├── .github/
+│   └── workflows/
+│       ├── coleta.yml         # coleta diária/manual, issue e versionamento dos dados
+│       └── deploy.yml         # publicação do site estático no Pages
+├── .opencode/
+│   └── skills/
+│       └── cotas-sisu/
+│           └── SKILL.md       # regras rápidas de cotas da UFC
+├── assets/
+│   ├── app.js                 # estado, renderização e eventos
+│   ├── filtros.js             # helpers puros e querystring
+│   └── style.css
+├── data/
+│   ├── divergencias_coletadas.md
+│   ├── notas_corte.csv        # fonte canônica (27 colunas)
+│   └── notas_corte.json       # consumido pelo dashboard (schema 2.2)
+├── docs/
+│   ├── assets/
+│   │   └── dashboard-preview.png
+│   ├── ADR-001-fonte-de-dados.md
+│   ├── ALTERACOES_DADOS.md
+│   ├── COTAS_SISU.md          # referência interpretada das regras oficiais
+│   ├── DATA_DICTIONARY.md
+│   ├── DIVERGENCIAS_E_DUVIDAS.md
+│   ├── OPEN_QUESTIONS.md
+│   ├── REQUIREMENTS.md
+│   └── SOURCES.md
+├── etl/
+│   ├── __init__.py
+│   ├── bigquery_check.py      # conferência opcional no BigQuery
+│   ├── catalog.py             # edições e URLs oficiais
+│   ├── discovery.py           # descoberta de novas edições
+│   ├── main.py                # orquestração
+│   ├── normalizers.py
+│   ├── pdf_parser.py
+│   ├── records.py
+│   ├── sources.py             # download, cache e retry
+│   ├── validator.py
+│   └── xlsx_parser.py
+├── tests/
+│   ├── test_etl.py
+│   └── test_filtros.js
+├── .gitignore
+├── CHANGELOG.md
+├── README.md
+├── TODO.md
+├── index.html
+├── requirements-bigquery.txt
+└── requirements.txt
 ```
 
 ---
