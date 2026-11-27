@@ -1,19 +1,298 @@
-# Notas de Corte SISU — painel e pipeline de dados
+# Notas de Corte SISU — BI da UFC
 
-Transforme PDFs e planilhas oficiais do SISU em um histórico limpo, auditável e fácil de explorar. Este projeto reúne notas de corte da UFC em um CSV canônico, gera um JSON para o dashboard e publica tudo no GitHub Pages.
+<div align="center">
 
-> **Escopo:** todos os cursos e campi da UFC a partir de 2021. O histórico 2011–2020 é mantido com o recorte original disponível nos PDFs antigos, com evolução gradual prevista na roadmap.
+<a href="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/coleta.yml"><img alt="Coleta de notas de corte" src="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/coleta.yml/badge.svg"></a>
+<a href="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/deploy.yml"><img alt="Deploy GitHub Pages" src="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/deploy.yml/badge.svg"></a>
+<a href="https://cavalcanteprofissional.github.io/bi_ufc/"><img alt="Abrir dashboard no GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-Abrir%20dashboard-222222"></a>
+<img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&amp;logoColor=white">
+<img alt="JavaScript vanilla" src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&amp;logoColor=black">
+<img alt="HTML5" src="https://img.shields.io/badge/HTML5-UI-E34F26?logo=html5&amp;logoColor=white">
+<img alt="CSS3" src="https://img.shields.io/badge/CSS3-Design-1572B6?logo=css3&amp;logoColor=white">
+<img alt="Chart.js 4.4.1" src="https://img.shields.io/badge/Chart.js-4.4.1-FF6384">
+<img alt="11 testes pytest" src="https://img.shields.io/badge/pytest-11%20testes-2A9D8F">
+<img alt="9 testes Node" src="https://img.shields.io/badge/node%3Atest-9%20testes-339933?logo=node.js&amp;logoColor=white">
+<img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-CI%20%2B%20deploy-2088FF?logo=githubactions&amp;logoColor=white">
+<img alt="Schema 2.2" src="https://img.shields.io/badge/schema-2.2-0B6E4F">
+<img alt="4.289 registros" src="https://img.shields.io/badge/dataset-4%2C289%20registros-274C9B">
 
-## Por que usar
+<p><strong>Histórico limpo, auditável e explorável das notas de corte do SISU-UFC.</strong></p>
 
-- **Visão completa:** 4.289 registros, 78 cursos e 6 campi; ano, semestre, edição, curso, formação, campus, turno, cota e as duas colunas de nota.
-- **Rastreabilidade:** cada registro aponta para o PDF/XLSX oficial usado na coleta.
-- **Histórico confiável:** códigos antigos, turnos e mudanças de nomenclatura são preservados, não apagados.
-- **Atualização automática:** coleta diária, validação antes de gravar e publicação no Pages.
-- **Interpretação segura:** referência dedicada para não confundir Licenciatura/Bacharelado com modalidade de cota.
-- **Exploração flexível:** filtros colapsados por padrão, grupos ativos em destaque com chips, seleção múltipla, contadores, busca e recorte refletido na URL.
+<p>CSV canônico → JSON versionado → dashboard estático → publicação automática.</p>
 
-## Comece em 3 passos
+<p><a href="https://cavalcanteprofissional.github.io/bi_ufc/"><strong>Abrir dashboard publicado no GitHub Pages</strong></a></p>
+
+<img src="docs/assets/dashboard-preview.png" alt="Prévia do dashboard de notas de corte com filtros, KPIs, gráfico de evolução e tabela" width="100%">
+
+<sub>Prévia gerada a partir de <code>data/notas_corte.json</code>: dados reais, layout do painel atual. Para usar a versão interativa, abra o link acima ou sirva o repositório por HTTP.</sub>
+
+</div>
+
+---
+
+## Sumário
+
+- [Visão geral](#visao-geral)
+- [Stack tecnológica](#stack-tecnologica)
+- [Explore o dashboard](#explore-o-dashboard)
+- [Arquitetura do dashboard](#arquitetura-do-dashboard)
+- [Pipeline ETL de dados](#pipeline-etl-de-dados)
+- [Versionamento](#versionamento)
+- [Quickstart](#quickstart)
+- [Comandos avançados](#comandos-avancados)
+- [Qualidade e testes](#qualidade-e-testes)
+- [Estrutura do repositório](#estrutura-do-repositorio)
+- [Interpretação segura das cotas](#interpretacao-segura-das-cotas)
+- [Roadmap](#roadmap)
+- [Fontes e documentação](#fontes-e-documentacao)
+
+---
+
+<a id="visao-geral"></a>
+
+## Visão geral
+
+Este projeto transforma PDFs e planilhas oficiais do SISU em uma base histórica da UFC e em um painel estático navegável. Ele responde perguntas como:
+
+- Qual foi a nota de corte de um curso, campus, formação e turno em cada edição?
+- Como uma cota histórica `L1` se relaciona com `LB_EP`?
+- Quando a nota é da Chamada Regular e quando é das Demais Chamadas?
+- Por que um cotista pode ser classificado em ampla concorrência desde 2024?
+- Como o turno oficial `Vespertino e Noturno` aparece agrupado como `Integral`?
+
+| Dimensão | Estado atual |
+| --- | --- |
+| Período | 2011–2025 |
+| Registros | 4.289 |
+| Cursos | 78 |
+| Campi | 6 |
+| Colunas canônicas | 27 |
+| Fontes | 3.689 do XLSX do MEC + 600 do PDF da UFC |
+| Atualização | diária às 06:00 UTC, com disparo manual |
+| Schema do JSON | `2.2` |
+
+O escopo a partir de 2021 cobre **todos os cursos e campi da UFC**. O recorte 2011–2020 mantém o histórico disponível nos PDFs antigos, com expansão gradual prevista no roadmap.
+
+---
+
+<a id="stack-tecnologica"></a>
+
+## Stack tecnológica
+
+| Camada | Tecnologia | Uso no projeto |
+| --- | --- | --- |
+| Coleta | Python 3.12, `requests` | download com cache, retry e SHA-256 |
+| Parsing | `pdfplumber`, `openpyxl` | leitura de PDFs da UFC e XLSX do MEC |
+| Qualidade | `pytest`, `node:test` | 11 testes Python + 9 testes de filtros |
+| Frontend | HTML5, CSS3, JavaScript vanilla | dashboard sem build e sem framework |
+| Visualização | Chart.js 4.4.1 via CDN | evolução por turno e barras por modalidade |
+| Dados | CSV + JSON | CSV canônico e JSON derivado para o navegador |
+| Automação | GitHub Actions | coleta, versionamento dos dados e deploy |
+| Publicação | GitHub Pages | site estático, sem backend |
+| Conferência opcional | BigQuery | comparação com microdados públicos do MEC |
+
+> Não há `package.json`, bundler ou etapa de compilação: o dashboard é servido diretamente a partir de `index.html`, `assets/` e `data/`.
+
+---
+
+## Explore o dashboard
+
+Versão publicada: [cavalcanteprofissional.github.io/bi_ufc/](https://cavalcanteprofissional.github.io/bi_ufc/).
+
+Para rodar localmente, suba um servidor na raiz do repositório:
+
+```bash
+python -m http.server 8000
+# Windows:
+python -m http.server 8000 --directory "D:\BACK UP\TECNOLOGIA\REPOSITORIOS\bi_ufc"
+```
+
+Abra <http://localhost:8000/>. O uso de HTTP é obrigatório porque o painel carrega o JSON com `fetch`; abrir com `file://` não funciona.
+
+Recursos disponíveis:
+
+- filtros colapsados por padrão, ordenados por impacto;
+- grupos com recorte da URL abertos e destacados, com resumo em chips;
+- “ou” dentro da categoria e “e” entre categorias;
+- busca em curso/campus, contadores por opção e botão “Limpar filtros”;
+- KPIs gerais e lista de médias por turno oficial com variação;
+- gráfico de evolução e gráfico de barras por modalidade;
+- tabela ordenável e paginada, com primeira coluna fixa no mobile;
+- exportação CSV com as 27 colunas na mesma ordem da tabela;
+- URL compartilhável, incluindo `ordem` e `direcao` quando diferentes do padrão.
+
+Exemplo de recorte compartilhável:
+
+```text
+?ano=2025&modalidade=LB_EP&modalidade=LI_PPI&turnoOficial=Noturno&ordem=curso&direcao=1
+```
+
+---
+
+## Arquitetura do dashboard
+
+```mermaid
+flowchart TB
+    subgraph Fontes["Dados versionados"]
+        JSON[("data/notas_corte.json<br/>schema 2.2")]
+        CSV[("data/notas_corte.csv<br/>fonte canônica")]
+        CSV --> JSON
+    end
+
+    subgraph Navegador["Navegador"]
+        HTML["index.html<br/>marcação acessível + canvas"]
+        FILTROS["assets/filtros.js<br/>domínios, filtros, chips, querystring"]
+        APP["assets/app.js<br/>fetch, estado e renderização"]
+        ESTADO["estado em memória<br/>filtros · nota · ordem · página"]
+        KPI["KPIs<br/>recorte · edição recente · turnos"]
+        GRAF["Chart.js<br/>linha + barras"]
+        TABELA["Tabela<br/>12 colunas · paginação · CSV"]
+        URL["history.replaceState<br/>URL compartilhável"]
+        AVISOS["avisos contextuais<br/>legado · turno · formação"]
+
+        HTML --> APP
+        FILTROS --> APP
+        APP --> ESTADO
+        ESTADO --> KPI
+        ESTADO --> GRAF
+        ESTADO --> TABELA
+        ESTADO --> URL
+        ESTADO --> AVISOS
+    end
+
+    CDN["Chart.js 4.4.1<br/>CDN jsDelivr"] --> GRAF
+    JSON --> APP
+    TABELA --> DOWNLOAD["notas_corte_filtrado.csv"]
+```
+
+Fluxo de uma interação:
+
+```mermaid
+sequenceDiagram
+    participant U as Usuário
+    participant F as filtros.js
+    participant A as app.js
+    participant N as Navegador
+
+    U->>A: abre a página
+    A->>N: fetch data/notas_corte.json
+    A->>F: deQueryString(location.search, domínios)
+    A->>A: render()
+    A->>N: atualiza filtros, KPIs, gráficos, tabela e URL
+    U->>A: marca valor / ordena / muda página
+    A->>F: alternarValor() ou nova ordem
+    A->>N: render() com mensagem via aria-live
+```
+
+Pontos de design:
+
+- `filtros.js` é puro e testável no Node; não depende do DOM.
+- `app.js` concentra efeitos, eventos e renderização.
+- `render()` aceita `manterPagina`, `mensagem` e `somenteTabela` para evitar trabalho desnecessário.
+- A URL é sincronizada com `replaceState`, sem adicionar histórico a cada clique.
+- Se a CDN do Chart.js falhar, a tabela e os KPIs continuam funcionando.
+
+---
+
+## Pipeline ETL de dados
+
+```mermaid
+flowchart LR
+    subgraph Entradas["Fontes oficiais"]
+        PDF["PDFs da UFC<br/>2011–2025"]
+        XLSX["XLSX do MEC<br/>2021–2025"]
+        PAGINAS["Páginas oficiais<br/>descoberta 2026+"]
+    end
+
+    subgraph Coleta["Coleta e parsing"]
+        CAT["catalog.py + discovery.py<br/>edições e URLs"]
+        SRC["sources.py<br/>cache .cache · retry · SHA-256"]
+        XP["xlsx_parser.py<br/>colunas dinâmicas"]
+        PP["pdf_parser.py<br/>estratégias por ano"]
+        NORM["normalizers.py + records.py<br/>curso · formação · campus · turno · cota"]
+    end
+
+    subgraph Consolidacao["Consolidação segura"]
+        MERGE["Merge por chave<br/>XLSX prevalece na Regular<br/>PDF acrescenta Demais Chamadas"]
+        VAL["validator.py<br/>duplicatas · faixas · obrigatórios"]
+        PROTECT["proteger()<br/>bloqueia queda acima de 50%"]
+        WRITE["escrita atômica<br/>.tmp → replace()"]
+    end
+
+    subgraph Saidas["Saídas versionadas"]
+        CANON[("data/notas_corte.csv")]
+        JSON[("data/notas_corte.json")]
+        DIV["divergencias_coletadas.md"]
+        ISSUE["issue_payload.md"]
+    end
+
+    PDF --> CAT
+    XLSX --> CAT
+    PAGINAS --> CAT
+    CAT --> SRC
+    SRC --> XP
+    SRC --> PP
+    XP --> MERGE
+    PP --> MERGE
+    MERGE --> NORM
+    NORM --> VAL
+    VAL --> PROTECT
+    PROTECT --> WRITE
+    WRITE --> CANON
+    CANON --> JSON
+    MERGE --> DIV
+    VAL --> ISSUE
+```
+
+Regras importantes do merge:
+
+1. Quando PDF e XLSX trazem a mesma chave, o **XLSX prevalece na Chamada Regular**.
+2. O PDF acrescenta as **Demais Chamadas** e pode detalhar o `turno_oficial`.
+3. A chave de deduplicação usa `turno_chave`, preservando rótulos específicos sem sobrescrever o turno do XLSX.
+4. Divergências de nota são registradas em `data/divergencias_coletadas.md`.
+5. Falhas de validação não apagam a base anterior: o pipeline gera um payload de issue e mantém os dados existentes.
+
+---
+
+## Versionamento
+
+Existem duas camadas de versão: a do **esquema de dados** e a do **código/dashboard**.
+
+### Esquema de dados
+
+| Versão | Mudança representativa | Registros |
+| --- | --- | ---: |
+| `0.1.0` | JSON como fonte de verdade | 8 |
+| `2.0.0` | CSV passa a ser canônico | 56 |
+| `2.1.0` | cobertura histórica 2011–2020 | 149 |
+| `2.2.0` | todas as modalidades, duas notas, dois semestres e todos os cursos | 4.289 |
+
+O JSON carrega `schema_version`, `atualizado_em`, `fonte_canonical` e `registros`. O histórico completo está em [`docs/ALTERACOES_DADOS.md`](docs/ALTERACOES_DADOS.md).
+
+### Código e publicação
+
+- Release notes em [`CHANGELOG.md`](CHANGELOG.md), no formato Keep a Changelog.
+- Hoje não há tags Git; o controle é feito por commits + `CHANGELOG.md` + `schema_version`.
+- O workflow de coleta commita `chore: atualiza notas de corte SISU-UFC` quando os dados mudam.
+- O workflow de deploy publica `index.html`, `assets/` e `data/` no GitHub Pages a cada push em `main`.
+
+```mermaid
+sequenceDiagram
+    participant A as GitHub Actions
+    participant E as ETL
+    participant G as Git / main
+    participant P as GitHub Pages
+
+    A->>E: coleta diária 06:00 UTC
+    E->>E: valida e escreve CSV + JSON
+    E->>G: commit quando há alteração
+    G->>P: push dispara deploy
+    P-->>G: page_url disponível no workflow
+```
+
+---
+
+## Quickstart
 
 ```bash
 python -m venv .venv
@@ -25,113 +304,138 @@ python -m etl.main
 python -m http.server 8000
 ```
 
-Abra <http://localhost:8000/>. Para servir um diretório específico no Windows:
-
-```bash
-python -m http.server 8000 --directory "D:\BACK UP\TECNOLOGIA\REPOSITORIOS\bi_ufc"
-```
-
-> O dashboard usa `fetch`; abra pelo endereço acima, não com `file://`.
-
-## O que você consegue responder
-
-- Qual foi a nota de corte de um curso, campus, formação e turno em cada edição?
-- Como uma cota histórica `L1` se relaciona com `LB_EP`?
-- Quando a nota é da Chamada Regular e quando é das Demais Chamadas?
-- Por que um cotista pode ser classificado em ampla concorrência desde 2024?
-- Como o turno oficial `Vespertino e Noturno` aparece agrupado como `Integral`?
-
-Para as duas últimas perguntas, veja a [referência de cotas](docs/COTAS_SISU.md).
-
-## Como funciona
-
-1. `etl/catalog.py` lista as edições e URLs oficiais.
-2. `etl/sources.py` baixa com cache e nova tentativa.
-3. `etl/xlsx_parser.py` lê a planilha do MEC; `etl/pdf_parser.py` complementa com o PDF da UFC.
-4. `etl/normalizers.py` separa curso, formação, campus, turno e cota, preservando os valores originais.
-5. `etl/validator.py` bloqueia duplicatas, faixas inválidas e quedas suspeitas.
-6. `etl/main.py` grava `data/notas_corte.csv` (fonte canônica) e deriva `data/notas_corte.json` (`schema_version = 2.2`).
-7. `assets/filtros.js` normaliza filtros, resumo dos grupos, ordenação (`ordem`/`direcao`) e querystring; `assets/app.js` oferece KPIs, gráficos, tabela paginada/ordenável e exportação CSV na ordem exibida.
-
-Quando PDF e XLSX trazem a mesma chave, o XLSX prevalece na Chamada Regular; o PDF acrescenta as Demais Chamadas e pode detalhar o turno oficial. Divergências ficam em `data/divergencias_coletadas.md`.
-
-## Testes rápidos
+Para gerar novamente apenas o JSON a partir do CSV canônico:
 
 ```bash
 python -m etl.main --years 2025 --source xlsx --dry-run
 python -m etl.main --descoberta --dry-run
-python -m pytest -q
-node --check assets/app.js
-node --check assets/filtros.js
-node --test tests/test_filtros.js
-python -c "import yaml; yaml.safe_load(open('.github/workflows/coleta.yml'))"
 ```
 
-## Estrutura
+<a id="comandos-avancados"></a>
+
+### Comandos avançados
+
+<details>
+<summary>Ver flags completas do ETL</summary>
+
+| Flag | Efeito |
+| --- | --- |
+| `--years 2024,2025` | restringe as edições processadas |
+| `--source auto\|xlsx\|pdf` | escolhe a fonte; padrão `auto` |
+| `--exclude-legacy` | remove códigos `L*` históricos |
+| `--preservar-vespertino` | mantém `Vespertino e Noturno` no campo agrupado |
+| `--nota-principal regular\|demais` | define `nota_corte`; padrão `regular` |
+| `--descoberta` | descobre edições 2026+ no site oficial |
+| `--allow-shrink` | permite queda superior a 50% no volume |
+| `--dry-run` | valida e imprime sem gravar |
+| `--refresh` | ignora o cache de downloads |
+
+Conferência opcional em BigQuery:
+
+```bash
+python -m pip install -r requirements-bigquery.txt
+BIGQUERY_PROJECT=<projeto> python -m etl.bigquery_check --ano 2021
+```
+
+</details>
+
+---
+
+## Qualidade e testes
+
+| Verificação | Comando |
+| --- | --- |
+| ETL e normalização | `python -m pytest -q` |
+| Sintaxe do app | `node --check assets/app.js` |
+| Sintaxe dos helpers | `node --check assets/filtros.js` |
+| Filtros e querystring | `node --test tests/test_filtros.js` |
+| YAML dos workflows | `python -c "import yaml; yaml.safe_load(open('.github/workflows/coleta.yml'))"` |
+| Diff sem espaços problemáticos | `git diff --check` |
+
+Validações registradas na última entrega: **11/11** testes Python, **9/9** testes Node, `node --check` e `git diff --check` sem falhas.
+
+---
+
+<a id="estrutura-do-repositorio"></a>
+
+## Estrutura do repositório
 
 ```text
 .github/workflows/
-  coleta.yml        # coleta diária/manual e commit dos dados
-  deploy.yml        # publicação no GitHub Pages
+  coleta.yml         # coleta diária/manual, issue de falha e versionamento dos dados
+  deploy.yml         # publicação do site estático no Pages
 .opencode/skills/
-  cotas-sisu/       # skill com regras rápidas de cotas
+  cotas-sisu/        # regras rápidas de cotas da UFC
 data/
-  notas_corte.csv   # fonte canônica
-  notas_corte.json  # consumido pelo dashboard
+  notas_corte.csv    # fonte canônica (27 colunas)
+  notas_corte.json   # consumido pelo dashboard (schema 2.2)
   divergencias_coletadas.md
 docs/
-  COTAS_SISU.md     # referência oficial interpretada
+  assets/
+    dashboard-preview.png
+  COTAS_SISU.md      # referência interpretada das regras oficiais
   DATA_DICTIONARY.md
   SOURCES.md
-etl/                # coleta, parsing, normalização e validação
+  ALTERACOES_DADOS.md
+etl/
+  catalog.py / discovery.py
+  sources.py         # download, cache e retry
+  xlsx_parser.py / pdf_parser.py
+  normalizers.py / records.py / validator.py
+  main.py            # orquestração
 assets/
-  app.js            # renderização, KPIs, gráficos e tabela
-  filtros.js        # estado dos filtros e querystring
+  app.js             # estado, renderização e eventos
+  filtros.js         # helpers puros e querystring
   style.css
 index.html
+tests/
+  test_etl.py
+  test_filtros.js
 ```
 
-Os filtros usam “ou” dentro da mesma categoria e “e” entre categorias. “Todos” é o estado neutro (checkboxes desmarcados); marcar um valor cria uma seleção explícita. Os grupos começam fechados e os que vêm da URL abrem automaticamente, com o resumo em chips (`LB_EP`, `LI_PPI`, `+N`). A ordem de impacto é Ano → Modalidade → Turno oficial → Curso → Campus → Formação → Semestre.
+---
 
-A URL pode ser copiada para compartilhar o recorte e a ordenação, por exemplo `?ano=2025&modalidade=LB_EP&modalidade=LI_PPI&turnoOficial=Noturno&ordem=curso&direcao=1`. O padrão (`ano` decrescente) não aparece na URL. A tabela e o CSV usam a mesma ordenação.
+<a id="interpretacao-segura-das-cotas"></a>
 
-O dashboard também inclui região única de anúncio para leitores de tela, foco visível, estados de carregamento/erro/vazio, KPIs por turno em lista, gráficos com contexto textual e primeira coluna fixa na tabela rolável do mobile.
+## Interpretação segura das cotas
 
-## Referência de cotas
+`formação` e `modalidade` são dimensões diferentes: Licenciatura e Bacharelado aparecem em **Formação**; `AC`, `LB_EP`, `LI_PPI` e os códigos `L*` aparecem em **Modalidade**. `AC` é ampla concorrência, não cota.
 
-O arquivo [`docs/COTAS_SISU.md`](docs/COTAS_SISU.md) resume as páginas oficiais da UFC sobre a [Lei de Cotas 2026](https://sisu.ufc.br/pt/lei-de-cotas-2026/) e suas [dúvidas frequentes](https://sisu.ufc.br/pt/duvidas-frequentes-2026/lei-de-cotas-2026-faq/). Ele documenta:
+O painel preserva rótulos oficiais de turno e sinaliza equivalências históricas com selos na tabela. Em caso de dúvida, o **edital vigente** prevalece sobre qualquer resumo deste repositório.
 
-- as oito modalidades vigentes e a ampla concorrência;
-- mudanças de 2024, 2025 e 2026;
-- ordem de ocupação das vagas;
-- códigos históricos `L*` e suas equivalências;
-- a diferença entre formação, cota e turno.
+Leia a [referência de cotas](docs/COTAS_SISU.md) para detalhar lei, portarias, ordem de ocupação das vagas e mudanças de 2024, 2025 e 2026.
 
-O mesmo conteúdo alimenta o skill `cotas-sisu` em `.opencode/skills/cotas-sisu/SKILL.md`. Se o skill foi adicionado durante uma sessão do opencode, reinicie a ferramenta para carregá-lo.
+---
 
-## Customização
+## Roadmap
 
-- `--exclude-legacy`: remove códigos `L*` históricos.
-- `--preservar-vespertino`: mantém rótulos oficiais como `Vespertino e Noturno` também no campo agrupado.
-- `--nota-principal demais`: usa Demais Chamadas como `nota_corte` nos gráficos.
-- `--years`, `--source`, `--refresh`, `--allow-shrink` e `--descoberta`: controlam escopo e atualização.
+- estender a cobertura 2011–2020 para todos os cursos e campi;
+- criar tags semânticas para ligar releases do código ao `schema_version`;
+- permitir override/local do Chart.js para uso offline;
+- internacionalizar a interface;
+- validar a conferência opcional do BigQuery em um projeto autorizado;
+- decidir o destino dos registros com `formacao = Não informado`.
 
-Mudanças de regra devem vir acompanhadas de teste e de registro em `docs/ALTERACOES_DADOS.md`.
+---
 
-## Automação e qualidade
+<a id="fontes-e-documentacao"></a>
 
-- `.github/workflows/coleta.yml` roda diariamente às 06:00 UTC e por disparo manual.
-- `.github/workflows/deploy.yml` publica o dashboard no GitHub Pages.
-- Falhas de validação geram `data/issue_payload.md`, que o workflow transforma em issue.
-- Conferência opcional no BigQuery em `requirements-bigquery.txt`, sem importar dados pessoais.
+## Fontes e documentação
 
-## Documentação
+Fontes primárias:
 
-- [Referência de cotas](docs/COTAS_SISU.md)
+- [SISU-UFC — notas de corte](https://sisu.ufc.br/pt/notas-de-corte-2/)
+- [MEC — documentos do SISU](https://www.gov.br/mec/pt-br/sisu/documentos)
+- [Lei de Cotas 2026 — UFC](https://sisu.ufc.br/pt/lei-de-cotas-2026/)
+- [FAQ da Lei de Cotas 2026 — UFC](https://sisu.ufc.br/pt/duvidas-frequentes-2026/lei-de-cotas-2026-faq/)
+- [Lei 12.711/2012](https://www.planalto.gov.br/ccivil_03/_Ato2011-2014/2012/Lei/L12711.htm)
+
+Documentação do projeto:
+
 - [Requisitos](docs/REQUIREMENTS.md)
 - [Fontes](docs/SOURCES.md)
 - [Dicionário de dados](docs/DATA_DICTIONARY.md)
-- [Decisões e perguntas em aberto](docs/OPEN_QUESTIONS.md)
+- [Decisões em aberto](docs/OPEN_QUESTIONS.md)
 - [Divergências e ressalvas](docs/DIVERGENCIAS_E_DUVIDAS.md)
 - [Alterações na base](docs/ALTERACOES_DADOS.md)
 - [ADR da fonte de dados](docs/ADR-001-fonte-de-dados.md)

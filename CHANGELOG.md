@@ -19,6 +19,7 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 - Ordem dos filtros passou a ser Ano → Modalidade → Turno oficial → Curso → Campus → Formação → Semestre; “Todos” é estado neutro e desmarcar o último valor volta a ele.
 - KPIs por turno passaram a uma lista com média, variação e `n`; gráfico de comparação mostra uma barra por modalidade com rótulos e contexto textual.
 - Tabela mantém a primeira coluna fixa e passa a ter dica de rolagem no mobile; “Limpar filtros” também restaura ordenação e busca.
+- README reformulado com preview do painel, badges de stack/CI, diagramas Mermaid da arquitetura do dashboard, do pipeline ETL e do versionamento.
 
 ## [0.4.0] - 2026-11-27
 
