@@ -22,6 +22,8 @@
 | F16 | Ambas as edições por ano com campo `semestre` | Implementado |
 | F17 | Descoberta automática de 2026+ | Implementado |
 | F18 | Registro de divergências e alterações da base em documentação | Implementado |
+| F19 | Cobertura histórica 2011–2020 com formatos antigos de PDF | Implementado |
+| F20 | Filtros para turnos históricos (`Diurno`, `Matutino e Vespertino`) | Implementado |
 
 ## Não funcionais
 

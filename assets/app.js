@@ -3,6 +3,8 @@ const TURNOS = [
   { valor: 'Integral', id: 'integral', cor: '#0b6e4f' },
   { valor: 'Noturno', id: 'noturno', cor: '#274c9b' },
   { valor: 'Vespertino e Noturno', id: 'vespertino', cor: '#a15b20' },
+  { valor: 'Diurno', id: 'diurno', cor: '#7a3b8f' },
+  { valor: 'Matutino e Vespertino', id: 'matutino-vespertino', cor: '#b03a5b' },
 ];
 
 const estado = {

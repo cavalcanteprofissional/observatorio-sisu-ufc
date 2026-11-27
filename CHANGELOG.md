@@ -4,6 +4,20 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-27
+
+### Adicionado
+- Cobertura histórica 2011–2020 a partir dos PDFs oficiais da UFC.
+- Parsers específicos para linhas sem cota, tabelas com colunas `AC/L1-L4` e códigos antigos.
+- Códigos históricos `L3`, `L4` e `L09`/`L9`; normalização de códigos com zero à esquerda.
+- Turnos oficiais `Diurno` e `Matutino e Vespertino` no filtro, nos KPIs e nos gráficos.
+
+### Alterado
+- README reescrito de forma genérica, sem prender o projeto a um único curso.
+- `data/notas_corte.json` passou a usar `schema_version = 2.1`.
+- Pipeline ampliada de 56 para 149 registros.
+- Documentação de fontes, divergências e alterações atualizada com as decisões históricas.
+
 ## [0.2.0] - 2026-11-27
 
 ### Adicionado

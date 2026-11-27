@@ -118,7 +118,7 @@ def escrever(registros: list[dict], data_coleta: str) -> None:
     json_temp.write_text(
         json.dumps(
             {
-                "schema_version": "2.0",
+                "schema_version": "2.1",
                 "atualizado_em": data_coleta,
                 "fonte_canonical": "data/notas_corte.csv",
                 "registros": registros_json,
@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> int:
     incluir_legacy = not args.exclude_legacy
 
     for edicao in edicoes:
-        if args.source in ("auto", "xlsx"):
+        if args.source in ("auto", "xlsx") and edicao.xlsx_url:
             try:
                 arquivo = baixar(edicao.xlsx_url, CACHE, refresh=args.refresh)
                 encontrados = parse_xlsx(arquivo, edicao, incluir_legacy, data_coleta)

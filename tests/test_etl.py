@@ -7,7 +7,7 @@ from etl.normalizers import (
     normalizar_turno,
     parse_nota,
 )
-from etl.pdf_parser import parse_linha
+from etl.pdf_parser import _parse_colunas, _parse_sem_cota, parse_linha
 from etl.records import novo_registro
 from etl.validator import proteger, validar
 
@@ -19,7 +19,11 @@ def test_modalidades():
     assert normalizar_modalidade("AC") == ("AC", False, "AC")
     assert normalizar_modalidade("L1", incluir_legacy=True) == ("LB_EP", True, "L1")
     assert normalizar_modalidade("L1", incluir_legacy=False) is None
-    assert normalizar_modalidade("L10", incluir_legacy=True) == ("LB_PCD", True, "L10")
+    assert normalizar_modalidade("L10", incluir_legacy=True) == ("L10", True, "L10")
+    assert normalizar_modalidade("L01", incluir_legacy=True) == ("LB_EP", True, "L01")
+    assert normalizar_modalidade("L09", incluir_legacy=True) == ("L9", True, "L09")
+    assert normalizar_modalidade("L3", incluir_legacy=True) == ("LI_EP", True, "L3")
+    assert normalizar_modalidade("L4", incluir_legacy=True) == ("LI_PPI", True, "L4")
 
 
 def test_modalidade_por_descricao():
@@ -76,6 +80,73 @@ def test_parse_linha_pdf_com_duas_notas():
         False,
         "2026-11-27",
     ) is None
+
+
+def test_parse_pdf_anos_sem_cota():
+    edicao = Edicao(2011, "SISU 2011", "https://example.test/2011.pdf", "")
+    registros = _parse_sem_cota(
+        "Fortaleza Ciências Sociais (Diurno-Licenciatura) 25 662.28 645.42",
+        edicao,
+        False,
+        "2026-11-27",
+    )
+    assert len(registros) == 1
+    assert registros[0]["turno"] == "Integral"
+    assert registros[0]["turno_oficial"] == "Diurno"
+    assert registros[0]["modalidade_original"] == "AC"
+    assert registros[0]["nota_corte_chamada_regular"] == 662.28
+    assert registros[0]["nota_corte_demais_chamadas"] == 645.42
+
+    edicao_2012 = Edicao(2012, "SISU 2012/1", "https://example.test/2012.pdf", "")
+    registros_2012 = _parse_sem_cota(
+        "Ciências Sociais (Diurno-\nFortaleza 25 653,0 629,3\nLicenciatura)",
+        edicao_2012,
+        False,
+        "2026-11-27",
+    )
+    assert len(registros_2012) == 1
+    assert registros_2012[0]["nota_corte_chamada_regular"] == 653.0
+    assert registros_2012[0]["nota_corte_demais_chamadas"] == 629.3
+
+
+def test_parse_pdf_anos_com_colunas():
+    edicao = Edicao(2014, "SISU 2014", "https://example.test/2014.pdf", "")
+    registros = _parse_colunas(
+        "Campus Curso Grau Turno AC L1 L2 L3 L4\n"
+        "FORTALEZA CIÊNCIAS SOCIAIS LICENCIATURA Matutino e Vespertino 648,36 594,8 604,28 412,06 558,26",
+        edicao,
+        True,
+        False,
+        "2026-11-27",
+    )
+    assert len(registros) == 5
+    assert [r["modalidade_original"] for r in registros] == ["AC", "L1", "L2", "L3", "L4"]
+    assert [r["modalidade"] for r in registros] == [
+        "AC",
+        "LB_EP",
+        "LB_PPI",
+        "LI_EP",
+        "LI_PPI",
+    ]
+    assert registros[0]["turno"] == "Integral"
+    assert registros[0]["turno_oficial"] == "Matutino e Vespertino"
+    assert registros[0]["nota_corte_chamada_regular"] == 648.36
+    assert registros[0]["nota_corte_demais_chamadas"] is None
+
+
+def test_parse_linha_codigos_historicos():
+    linha_2013 = "Fortaleza Ciências Sociais – Licenciatura Noturno L4 24 597,94"
+    registro_2013 = parse_linha(linha_2013, EDICAO, True, False, "2026-11-27")
+    assert registro_2013 is not None
+    assert registro_2013["modalidade"] == "LI_PPI"
+    assert registro_2013["modalidade_original"] == "L4"
+    assert registro_2013["nota_corte_chamada_regular"] == 597.94
+
+    linha_2018 = "1272079 Fortaleza Ciências Sociais Licenciatura Integral L09 558.40 428.72"
+    registro_2018 = parse_linha(linha_2018, EDICAO, True, False, "2026-11-27")
+    assert registro_2018 is not None
+    assert registro_2018["modalidade"] == "L9"
+    assert registro_2018["modalidade_original"] == "L09"
 
 
 def test_validacao_e_protecao():

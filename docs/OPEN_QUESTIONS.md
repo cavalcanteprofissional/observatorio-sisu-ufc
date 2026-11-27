@@ -42,6 +42,17 @@ Como você pediu “todas”, a pipeline agora exporta:
 
 Se desejar que o padrão do gráfico seja a nota final, basta rodar a pipeline com `--nota-principal demais` (ou alterar o padrão no workflow).
 
+## Extensão histórica 2011–2020
+
+Decisões adotadas para viabilizar a coleta com PDFs antigos:
+
+1. 2011 e 2012/1 não discriminam cotas. Os dois números são `1ª Chamada`/`Final`; gravamos `AC` com observação explícita.
+2. 2014/2015 têm colunas `AC`, `L1`, `L2`, `L3`, `L4`. Cada coluna virou um registro de Chamada Regular, sem Demais Chamadas.
+3. `L3`/`L4` (até 2016) equivalem a `LI_EP`/`LI_PPI` e foram renomeados para `L5`/`L6` em 2017. Guardamos o código original em `modalidade_original`.
+4. Códigos com zero à esquerda (`L01`, `L02`, `L05`, `L06`, `L09`) são normalizados; `L09` vira `L9` e permanece sem equivalência confirmada.
+5. `Diurno` e `Matutino e Vespertino` são normalizados para `Integral`, com rótulo preservado em `turno_oficial`.
+6. 2012/2 não contém o curso alvo; a edição fica no catálogo com zero registros.
+
 ## Ainda em aberto
 
 - O dashboard deve trocar o padrão dos gráficos para `Demais Chamadas`? Hoje o padrão é `Chamada Regular`; o seletor de nota está implementado.

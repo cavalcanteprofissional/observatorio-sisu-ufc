@@ -14,13 +14,13 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] CHANGELOG
 
 ## Dados e ETL
-- [x] Catálogo de edições 2021–2025 com URLs oficiais
+- [x] Catálogo de edições 2011–2025 com URLs oficiais
 - [x] Download com cache/retry e logging
 - [x] Parser de XLSX do MEC (colunas dinâmicas)
-- [x] Parser de PDF da UFC (duas colunas de nota)
+- [x] Parser de PDF da UFC (duas colunas de nota e formatos 2011–2020)
 - [x] Normalização de todas as modalidades, turnos e notas
 - [x] Validação antes de gravar (não sobrescrever com dados inválidos)
-- [x] CSV canônico com 56 registros e JSON derivado
+- [x] CSV canônico com 149 registros e JSON derivado
 - [x] Testes unitários dos normalizadores e validador
 - [x] Inclusão de L* como equivalência histórica, com aviso
 - [x] `Vespertino e Noturno` mapeado para `Integral`, com rótulo preservado
@@ -29,6 +29,8 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Descoberta automática de 2026+
 - [ ] Confirmar se o padrão dos gráficos deve ser `Demais Chamadas` em vez da Chamada Regular
 - [ ] Validar a conferência opcional do BigQuery em um projeto autorizado pelo usuário
+- [?] Confirmar se `L09` (2018) deve receber uma equivalência moderna
+- [?] Confirmar se 2011/2012 sem cota devem continuar gravados como `AC`
 
 ## Frontend
 - [x] `fetch` de `data/notas_corte.json`

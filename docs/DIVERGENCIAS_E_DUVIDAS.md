@@ -45,8 +45,11 @@ O mapeamento abaixo foi inferido cruzando os códigos do PDF com as descrições
 | --- | --- | --- |
 | `L1` | `LB_EP` | renda familiar + escola pública (até 1,5 salário mínimo) |
 | `L2` | `LB_PPI` | renda familiar + escola pública + PPI |
+| `L3` | `LI_EP` | escola pública, independentemente da renda (código usado até 2016) |
+| `L4` | `LI_PPI` | escola pública + PPI, independentemente da renda (código usado até 2016) |
 | `L5` | `LI_EP` | escola pública, independentemente da renda |
 | `L6` | `LI_PPI` | escola pública + PPI, independentemente da renda |
+| `L09` / `L9` | `L9` | preservado; regra não confirmada na legenda do PDF |
 | `L10` | `L10` | deficiência + PPI + renda familiar |
 | `L14` | `L14` | deficiência + PPI, independentemente da renda |
 | `L13` | `L13` | preservado sem equivalência moderna confirmada |
@@ -58,6 +61,21 @@ Ao longo do trabalho, uma versão inicial mapeava incorretamente `L14` para `LB_
 ## Extração de 2025
 
 `pdftotext -layout` desalinha as colunas de 2025 e faz `671,62` parecer a nota da `LB_EP`. O valor correto é `666,84`, confirmado por `pdfplumber` e pelo XLSX. O parser oficial usa `pdfplumber`; `pdftotext -layout` não deve ser usado como fonte.
+
+## Período 2011–2020 (somente PDF)
+
+- Não há XLSX do MEC mapeado para essas edições. A validação cruzada não existe; cada registro tem `fonte_tipo = pdf` e `fonte_xlsx` vazio.
+- `SISU 2012/2` não contém `Ciências Sociais — Licenciatura` em Fortaleza. Isso está registrado no catálogo e não é erro de parsing.
+- 2011 e 2012/1 mostram apenas duas notas por linha (`1ª Chamada` e `Final`), sem códigos de cota. Decisão adotada: gravar como `AC`, com `observacao` explicando a ausência de cotas discriminadas.
+- 2013 traz `AC`, `L2` e `L4`, sem coluna de nota final.
+- 2014 e 2015 trazem colunas `AC`, `L1`, `L2`, `L3`, `L4`; cada coluna virou um registro de Chamada Regular, sem Demais Chamadas.
+- 2016 repete `L3`/`L4`; a própria página da UFC observa que esses códigos foram renomeados para `L5`/`L6` a partir de 2017. O código original é preservado em `modalidade_original`.
+- 2018 usa códigos com zero à esquerda (`L01`, `L02`, `L05`, `L06`, `L09`, `L10`, `L13`, `L14`); a normalização remove os zeros para a modalidade canônica, mas guarda o código original.
+- **Decisão crítica pendente de confirmação:** `L09` aparece em 2018 sem legenda que confirme sua regra. Mantemos `modalidade = L9` e `modalidade_original = L09`, sem equivalência moderna.
+
+## Turnos históricos
+
+`Diurno` (2011/2012) e `Matutino e Vespertino` (2014) passaram a integrar `turno_oficial`. Por decisão de consistência com as séries posteriores, ambos são normalizados para `turno = Integral`, preservando o rótulo da fonte. O frontend oferece filtros e KPIs para esses rótulos.
 
 ## Curso separado
 

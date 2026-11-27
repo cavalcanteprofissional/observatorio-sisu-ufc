@@ -24,8 +24,14 @@ CAMPOS_OBRIGATORIOS = (
     "fonte_pdf",
     "data_coleta",
 )
-TURNOS_VALIDOS = {"Integral", "Noturno"}
-TURNOS_OFICIAIS_VALIDOS = {"Integral", "Noturno", "Vespertino e Noturno"}
+TURNOS_VALIDOS = {
+    "Integral",
+    "Noturno",
+    "Vespertino e Noturno",
+    "Diurno",
+    "Matutino e Vespertino",
+}
+TURNOS_OFICIAIS_VALIDOS = TURNOS_VALIDOS
 
 
 def validar(registros: list[dict]) -> list[str]:

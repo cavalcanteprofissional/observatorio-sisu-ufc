@@ -4,6 +4,17 @@ Arquivo canônico: `data/notas_corte.csv`. O JSON é gerado **a partir dele** pe
 
 ## Histórico
 
+### 2026-11-27 — v2.1.0
+
+- Base ampliada de 56 para **149 registros**, cobrindo 2011–2025.
+- Foram adicionadas ao catálogo as edições 2011, 2012/1, 2012/2, 2013, 2014, 2015, 2016, 2017, 2018, 2019 e 2020, todas com PDF oficial da UFC e sem XLSX mapeado.
+- `etl/pdf_parser.py` passou a tratar três formatos históricos: linhas sem cota (2011/2012), tabela com colunas `AC/L1-L4` (2014/2015) e linhas com código de modalidade (2013 e 2016+).
+- Códigos históricos `L3`, `L4`, `L09`/`L9` passaram a ser aceitos. `L3`/`L4` equivalem a `LI_EP`/`LI_PPI`; `L9` permanece preservado por falta de legenda confirmada.
+- Códigos com zero à esquerda (`L01`, `L02`, `L05`, `L06`) passaram a ser normalizados sem perder `modalidade_original`.
+- `turno_oficial` passou a aceitar `Diurno` e `Matutino e Vespertino`, ambos normalizados para `Integral`.
+- Registros de 2011–2020 têm `fonte_tipo = pdf` e `fonte_xlsx` vazio.
+- `data/notas_corte.json` passou a usar `schema_version = 2.1`.
+
 ### 2026-11-27 — v2.0.0
 
 - Base ampliada de 8 para **56 registros**.
