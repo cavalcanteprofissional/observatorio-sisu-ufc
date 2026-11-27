@@ -1,0 +1,53 @@
+name: Coleta de notas de corte
+
+on:
+  schedule:
+    - cron: '0 6 1 12 *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  coleta:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - name: Instalar dependências
+        run: python -m pip install -r requirements.txt
+
+      - name: Rodar ETL
+        run: python -m etl.main --include-legacy --map-vespertino-noturno
+
+      - name: Notificar falha por issue
+        if: hashFiles('data/issue_payload.md') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ISSUE=$(gh issue list --state open --search "Falha na coleta de notas de corte" --json number --jq '.[0].number' || true)
+          if [ -n "$ISSUE" ]; then
+            gh issue comment "$ISSUE" --body-file data/issue_payload.md
+          else
+            gh issue create --title "Falha na coleta de notas de corte" --body-file data/issue_payload.md
+          fi
+
+      - name: Versionar dados atualizados
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/notas_corte.json data/notas_corte.csv
+          if git diff --cached --quiet; then
+            echo "Nenhuma alteração nos dados."
+          else
+            git commit -m "chore: atualiza notas de corte SISU-UFC"
+            git push
+          fi

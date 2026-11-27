@@ -1,0 +1,22 @@
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Downloaded sources and temporary files
+.cache/
+*.pdf
+*.xlsx
+!docs/**/*.pdf
+!docs/**/*.xlsx
+data/issue_payload.md
+*.log
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

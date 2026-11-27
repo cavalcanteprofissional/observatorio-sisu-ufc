@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notas de Corte SISU-UFC — Ciências Sociais (LB_EP)</title>
+    <meta name="description" content="Evolução das notas de corte de Ciências Sociais — Licenciatura (UFC Fortaleza), modalidade LB_EP.">
+    <link rel="stylesheet" href="assets/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="assets/app.js" defer></script>
+  </head>
+  <body>
+    <header class="cabecalho">
+      <div class="container">
+        <p class="eyebrow">SISU-UFC · Fortaleza</p>
+        <h1>Notas de corte — Ciências Sociais (Licenciatura)</h1>
+        <p class="subtitulo">Modalidade LB_EP · evolução por ano e turno</p>
+      </div>
+    </header>
+
+    <main class="container">
+      <p id="aviso" class="aviso" hidden></p>
+
+      <section aria-labelledby="titulo-filtros" class="card filtros">
+        <h2 id="titulo-filtros">Filtros</h2>
+        <div class="filtros-grid">
+          <fieldset>
+            <legend>Ano</legend>
+            <div id="filtro-anos" class="chips"></div>
+          </fieldset>
+          <label for="filtro-turno">Turno</label>
+          <select id="filtro-turno">
+            <option value="todos">Ambos</option>
+            <option value="Integral">Integral</option>
+            <option value="Noturno">Noturno</option>
+            <option value="Vespertino e Noturno">Vespertino e Noturno</option>
+          </select>
+        </div>
+      </section>
+
+      <section aria-labelledby="titulo-kpis">
+        <h2 id="titulo-kpis" class="sr-only">Indicadores</h2>
+        <div class="kpis">
+          <article class="card kpi">
+            <p class="kpi-label">Nota mais recente · Integral</p>
+            <p id="kpi-integral" class="kpi-valor">—</p>
+            <p id="kpi-integral-delta" class="kpi-delta">—</p>
+          </article>
+          <article class="card kpi">
+            <p class="kpi-label">Nota mais recente · Noturno</p>
+            <p id="kpi-noturno" class="kpi-valor">—</p>
+            <p id="kpi-noturno-delta" class="kpi-delta">—</p>
+          </article>
+          <article class="card kpi">
+            <p class="kpi-label">Média histórica (filtro atual)</p>
+            <p id="kpi-media" class="kpi-valor">—</p>
+            <p class="kpi-delta">registros disponíveis: <span id="kpi-total">0</span></p>
+          </article>
+        </div>
+      </section>
+
+      <section class="graficos" aria-label="Gráficos">
+        <article class="card">
+          <h2>Evolução das notas</h2>
+          <div class="grafico"><canvas id="grafico-evolucao"></canvas></div>
+        </article>
+        <article class="card">
+          <h2>Comparação entre turnos</h2>
+          <div class="grafico"><canvas id="grafico-comparacao"></canvas></div>
+        </article>
+      </section>
+
+      <section class="card" aria-labelledby="titulo-tabela">
+        <div class="tabela-cabecalho">
+          <h2 id="titulo-tabela">Registros detalhados</h2>
+          <button id="exportar" type="button">Exportar CSV</button>
+        </div>
+        <div class="tabela-wrap">
+          <table id="tabela">
+            <thead>
+              <tr>
+                <th data-chave="ano">Ano</th>
+                <th data-chave="edicao_sisu">Edição</th>
+                <th data-chave="turno">Turno</th>
+                <th data-chave="modalidade">Modalidade</th>
+                <th data-chave="nota_corte">Nota de corte</th>
+                <th data-chave="fonte_tipo">Fonte</th>
+                <th>Fonte oficial</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-corpo"></tbody>
+          </table>
+        </div>
+        <p id="tabela-vazia" class="vazio" hidden></p>
+        <p class="nota-rodape">
+          Nota da Chamada Regular. Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial.
+        </p>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <div class="container">
+        <p>Dados públicos: <a href="https://sisu.ufc.br/pt/notas-de-corte-2/" target="_blank" rel="noreferrer">SISU-UFC</a> e <a href="https://www.gov.br/mec/pt-br/sisu/documentos" target="_blank" rel="noreferrer">MEC</a>. Projeto independente.</p>
+      </div>
+    </footer>
+  </body>
+</html>
