@@ -51,6 +51,16 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Avisos visuais para legado e turno oficial
 - [x] Estado vazio explícito
 - [x] Link para PDF/XLSX de origem em cada registro
+- [x] Filtros multi-seleção em todas as categorias, com busca em curso/campus e contadores
+- [x] Estado dos filtros refletido na querystring (URL compartilhável)
+- [x] KPIs dinâmicos por turno e gráfico de barras por modalidade
+- [x] Refresh visual: tokens de cor/espaçamento, tabela com cabeçalho fixo e melhor acessibilidade
+- [x] Filtros colapsados por padrão, abertos/destacados quando vêm da URL, com resumo em chips
+- [x] Ordem de impacto dos filtros e semântica explícita de “Todos”
+- [x] Ordenação da tabela e do CSV refletida na URL (`ordem`/`direcao`)
+- [x] Estados de carregamento/erro/vazio, região única de anúncio e foco visível
+- [x] KPIs por turno em lista e gráfico de barras com uma barra por modalidade
+- [x] Primeira coluna da tabela fixa e tabela rolável no mobile
 - [ ] Internacionalização e override de CDN do Chart.js (offline)
 
 ## Automação
@@ -63,4 +73,6 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Base regenerada: 4.289 registros, 78 cursos, 6 campi, 27 colunas e `schema_version = 2.2`
 - [x] Validações locais: `python -m pytest -q` (11/11), `node --check assets/app.js`, `py_compile` e `git diff --check`
 - [x] Documentação de cotas, README, dicionário, changelog e skill atualizados
-- [ ] Reiniciar o OpenCode para carregar a skill `cotas-sisu` e confirmar com uma pergunta de teste sobre `LB_EP`
+- [x] Reiniciar o OpenCode para carregar a skill `cotas-sisu` e confirmar com uma pergunta de teste sobre `LB_EP`
+- [x] Validações de UI: `node --check assets/app.js`, `node --test tests/test_filtros.js` e `git diff --check`
+- [x] 2ª rodada validada: pytest 11/11, `node --check` em app/filtros, `node --test` 9/9 e `git diff --check`

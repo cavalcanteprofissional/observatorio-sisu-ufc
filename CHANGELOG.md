@@ -4,6 +4,22 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 
 ## [Unreleased]
 
+### Adicionado
+- Seleção múltipla em todos os filtros, com busca em curso/campus, contadores por opção e botão “Limpar filtros”.
+- Estado dos filtros refletido na querystring, permitindo copiar a URL com o recorte atual.
+- Helpers puros em `assets/filtros.js` e testes `node:test` em `tests/test_filtros.js`.
+- Filtros colapsados por padrão; grupos vindos da URL abrem e ficam em destaque, com resumo em chips (`+N`).
+- Ordenação da tabela e do CSV compartilhável pela URL (`ordem`/`direcao`), com padrão `ano` decrescente omitido.
+- Região única de anúncio, link de salto, foco visível e estados explícitos de carregamento, erro e vazio.
+
+### Alterado
+- KPIs e gráficos passam a mostrar apenas os turnos e modalidades selecionados; “Todos” preserva a agregação por média.
+- Segundo gráfico passa a comparar modalidades na edição recente, em vez de duplicar a evolução por turno.
+- Refresh visual com tokens semânticos, cabeçalho de tabela fixo, selos de legado/turno original e melhorias de acessibilidade.
+- Ordem dos filtros passou a ser Ano → Modalidade → Turno oficial → Curso → Campus → Formação → Semestre; “Todos” é estado neutro e desmarcar o último valor volta a ele.
+- KPIs por turno passaram a uma lista com média, variação e `n`; gráfico de comparação mostra uma barra por modalidade com rótulos e contexto textual.
+- Tabela mantém a primeira coluna fixa e passa a ter dica de rolagem no mobile; “Limpar filtros” também restaura ordenação e busca.
+
 ## [0.4.0] - 2026-11-27
 
 ### Adicionado

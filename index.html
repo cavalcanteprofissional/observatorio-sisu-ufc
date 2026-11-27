@@ -7,9 +7,13 @@
     <meta name="description" content="Painel estático com notas de corte do SISU por ano, edição, turno e modalidade, a partir de fontes públicas oficiais.">
     <link rel="stylesheet" href="assets/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="assets/filtros.js" defer></script>
     <script src="assets/app.js" defer></script>
   </head>
   <body>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <span id="anuncio" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+
     <header class="cabecalho">
       <div class="container">
         <p class="eyebrow">SISU · dados públicos</p>
@@ -19,124 +23,97 @@
       </div>
     </header>
 
-    <main class="container">
-      <p id="aviso" class="aviso" hidden></p>
+    <main id="conteudo" class="container" data-estado="carregando">
+      <div id="carregando" class="carregando" role="status">
+        <span class="carregando-spinner" aria-hidden="true"></span>
+        <span>Carregando base de notas de corte…</span>
+      </div>
+
+      <div id="erro" class="erro" hidden>
+        <h2>Não foi possível carregar o painel</h2>
+        <p id="erro-mensagem"></p>
+        <button id="tentar-novamente" type="button">Tentar novamente</button>
+      </div>
+
+      <div id="aviso" class="aviso" hidden></div>
 
       <section aria-labelledby="titulo-filtros" class="card filtros">
-        <h2 id="titulo-filtros">Filtros</h2>
-        <div class="filtros-grid">
-          <fieldset>
-            <legend>Ano</legend>
-            <div id="filtro-anos" class="chips"></div>
-          </fieldset>
-          <label for="filtro-curso">Curso</label>
-          <select id="filtro-curso">
-            <option value="todos">Todos</option>
-          </select>
-          <label for="filtro-formacao">Formação</label>
-          <select id="filtro-formacao">
-            <option value="todas">Todas</option>
-          </select>
-          <label for="filtro-campus">Campus</label>
-          <select id="filtro-campus">
-            <option value="todos">Todos</option>
-          </select>
-          <label for="filtro-modalidade">Modalidade (cota)</label>
-          <select id="filtro-modalidade">
-            <option value="todas">Todas</option>
-          </select>
-          <label for="filtro-semestre">Semestre</label>
-          <select id="filtro-semestre">
-            <option value="todos">Todos</option>
-            <option value="1">1</option>
-            <option value="2">2</option>
-          </select>
-          <label for="filtro-turno">Turno oficial</label>
-          <select id="filtro-turno">
-            <option value="todos">Todos</option>
-            <option value="Integral">Integral</option>
-            <option value="Noturno">Noturno</option>
-            <option value="Vespertino e Noturno">Vespertino e Noturno</option>
-            <option value="Diurno">Diurno</option>
-            <option value="Matutino e Vespertino">Matutino e Vespertino</option>
-          </select>
-          <label for="filtro-nota">Nota exibida</label>
-          <select id="filtro-nota">
-            <option value="nota_corte_chamada_regular">Chamada Regular</option>
-            <option value="nota_corte_demais_chamadas">Demais Chamadas</option>
-          </select>
+        <div class="filtros-cabecalho">
+          <div>
+            <h2 id="titulo-filtros">Filtros</h2>
+            <p id="resumo-filtros" class="resumo-filtros">Carregando dados…</p>
+          </div>
+          <div class="filtros-acoes">
+            <label class="nota-label" for="filtro-nota">Nota exibida
+              <select id="filtro-nota">
+                <option value="nota_corte_chamada_regular">Chamada Regular</option>
+                <option value="nota_corte_demais_chamadas">Demais Chamadas</option>
+              </select>
+            </label>
+            <button id="limpar-filtros" type="button" class="botao-secundario" aria-disabled="true">Limpar filtros</button>
+          </div>
         </div>
+        <p class="nota-rodape">Todas as categorias começam em “Todos” e fechadas. Abra uma categoria e marque os valores desejados: dentro dela a busca é “ou”; entre categorias, é “e”.</p>
+        <div id="filtros-grupos" class="filtros-grid"></div>
       </section>
 
       <section aria-labelledby="titulo-kpis">
         <h2 id="titulo-kpis" class="sr-only">Indicadores</h2>
-        <div class="kpis">
-          <article class="card kpi">
-            <p class="kpi-label">Média na edição recente · Integral</p>
-            <p id="kpi-integral" class="kpi-valor">—</p>
-            <p id="kpi-integral-delta" class="kpi-delta">—</p>
-          </article>
-          <article class="card kpi">
-            <p class="kpi-label">Média na edição recente · Noturno</p>
-            <p id="kpi-noturno" class="kpi-valor">—</p>
-            <p id="kpi-noturno-delta" class="kpi-delta">—</p>
-          </article>
-          <article class="card kpi">
-            <p class="kpi-label">Média na edição recente · Vespertino e Noturno</p>
-            <p id="kpi-vespertino" class="kpi-valor">—</p>
-            <p id="kpi-vespertino-delta" class="kpi-delta">—</p>
-          </article>
-          <article class="card kpi">
-            <p class="kpi-label">Média na edição recente · Diurno</p>
-            <p id="kpi-diurno" class="kpi-valor">—</p>
-            <p id="kpi-diurno-delta" class="kpi-delta">—</p>
-          </article>
-          <article class="card kpi">
-            <p class="kpi-label">Média na edição recente · Matutino e Vespertino</p>
-            <p id="kpi-matutino-vespertino" class="kpi-valor">—</p>
-            <p id="kpi-matutino-vespertino-delta" class="kpi-delta">—</p>
-          </article>
-          <article class="card kpi">
-            <p class="kpi-label">Média histórica (filtro atual)</p>
-            <p id="kpi-media" class="kpi-valor">—</p>
-            <p class="kpi-delta">registros disponíveis: <span id="kpi-total">0</span></p>
-          </article>
-        </div>
+        <div id="kpis-principais" class="kpis kpis-principais"></div>
+        <details id="kpis-turnos" class="card kpis-turnos" open>
+          <summary>
+            <span class="filtro-titulo">Por turno oficial</span>
+            <span id="kpis-turnos-resumo" class="filtro-selecao">—</span>
+          </summary>
+          <div id="kpis-turnos-lista" class="kpis-linhas"></div>
+        </details>
       </section>
 
-      <section class="graficos" aria-label="Gráficos">
+      <div id="vazio-geral" class="vazio-geral" hidden>
+        <h2>Nenhum registro para este recorte</h2>
+        <p>Ajuste os filtros para ver novamente os indicadores, os gráficos e a tabela.</p>
+        <button id="vazio-limpar" type="button" class="botao-secundario">Limpar filtros</button>
+      </div>
+
+      <section id="graficos" class="graficos" aria-label="Gráficos">
         <article class="card">
           <h2>Evolução das notas</h2>
-          <p class="nota-rodape">Com “Todos” em curso, formação, campus ou modalidade, cada ponto é a média dos registros do turno.</p>
-          <div class="grafico"><canvas id="grafico-evolucao"></canvas></div>
+          <p id="evolucao-contexto" class="grafico-contexto">—</p>
+          <div class="grafico">
+            <canvas id="grafico-evolucao" role="img" aria-label="Evolução da nota de corte por turno oficial ao longo das edições">Evolução da nota de corte por turno oficial.</canvas>
+          </div>
         </article>
         <article class="card">
-          <h2>Comparação entre turnos oficiais</h2>
-          <div class="grafico"><canvas id="grafico-comparacao"></canvas></div>
+          <h2>Média por modalidade</h2>
+          <p id="comparacao-contexto" class="grafico-contexto">—</p>
+          <div class="grafico">
+            <canvas id="grafico-comparacao" role="img" aria-label="Média da nota de corte na edição recente por modalidade">Média da nota de corte por modalidade.</canvas>
+          </div>
         </article>
       </section>
 
-      <section class="card" aria-labelledby="titulo-tabela">
+      <section id="tabela-secao" class="card" aria-labelledby="titulo-tabela">
         <div class="tabela-cabecalho">
           <h2 id="titulo-tabela">Registros detalhados</h2>
-          <button id="exportar" type="button">Exportar CSV</button>
+          <button id="exportar" type="button" class="botao-secundario">Exportar CSV</button>
         </div>
-        <div class="tabela-wrap">
+        <p class="tabela-dica">Arraste a tabela para ver mais colunas.</p>
+        <div id="tabela-wrap" class="tabela-wrap">
           <table id="tabela">
             <thead>
               <tr>
-                <th data-chave="ano">Ano</th>
-                <th data-chave="semestre">Sem.</th>
-                <th data-chave="edicao_sisu">Edição</th>
-                <th data-chave="curso">Curso</th>
-                <th data-chave="formacao">Formação</th>
-                <th data-chave="campus">Campus</th>
-                <th data-chave="turno">Turno (agrupado)</th>
-                <th data-chave="turno_oficial">Turno oficial</th>
-                <th data-chave="modalidade">Modalidade (cota)</th>
-                <th data-chave="nota_corte_chamada_regular">Chamada Regular</th>
-                <th data-chave="nota_corte_demais_chamadas">Demais Chamadas</th>
-                <th data-chave="fonte_tipo">Fonte</th>
+                <th data-chave="ano" class="numero" aria-sort="descending"><button type="button">Ano</button></th>
+                <th data-chave="semestre" class="numero" aria-sort="none"><button type="button">Sem.</button></th>
+                <th data-chave="edicao_sisu" aria-sort="none"><button type="button">Edição</button></th>
+                <th data-chave="curso" aria-sort="none"><button type="button">Curso</button></th>
+                <th data-chave="formacao" aria-sort="none"><button type="button">Formação</button></th>
+                <th data-chave="campus" aria-sort="none"><button type="button">Campus</button></th>
+                <th data-chave="turno" aria-sort="none"><button type="button">Turno (agrupado)</button></th>
+                <th data-chave="turno_oficial" aria-sort="none"><button type="button">Turno oficial</button></th>
+                <th data-chave="modalidade" aria-sort="none"><button type="button">Modalidade</button></th>
+                <th data-chave="nota_corte_chamada_regular" class="numero" aria-sort="none"><button type="button">Chamada Regular</button></th>
+                <th data-chave="nota_corte_demais_chamadas" class="numero" aria-sort="none"><button type="button">Demais Chamadas</button></th>
+                <th data-chave="fonte_tipo" aria-sort="none"><button type="button">Fonte</button></th>
                 <th>Fonte oficial</th>
               </tr>
             </thead>
@@ -144,13 +121,13 @@
           </table>
         </div>
         <p id="tabela-vazia" class="vazio" hidden></p>
-        <div class="paginacao">
+        <div id="paginacao" class="paginacao">
           <button id="pagina-anterior" type="button">Anterior</button>
           <span id="pagina-info">0 registros</span>
           <button id="pagina-proxima" type="button">Próxima</button>
         </div>
         <p class="nota-rodape">
-          Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial. “Turno” é o agrupamento usado nos gráficos; “Turno oficial” preserva o rótulo da fonte. “Modalidade” significa cota — Licenciatura e Bacharelado aparecem em Formação.
+          Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial (abre em nova aba). “Turno” agrupa séries; “Turno oficial” preserva o rótulo da fonte (selo <span class="selo selo-neutro">orig.</span>). “Modalidade” pode ser cota ou ampla concorrência; Licenciatura e Bacharelado aparecem em Formação. O selo <span class="selo selo-legado">L</span> indica equivalência histórica.
         </p>
       </section>
     </main>

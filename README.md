@@ -11,6 +11,7 @@ Transforme PDFs e planilhas oficiais do SISU em um histórico limpo, auditável 
 - **Histórico confiável:** códigos antigos, turnos e mudanças de nomenclatura são preservados, não apagados.
 - **Atualização automática:** coleta diária, validação antes de gravar e publicação no Pages.
 - **Interpretação segura:** referência dedicada para não confundir Licenciatura/Bacharelado com modalidade de cota.
+- **Exploração flexível:** filtros colapsados por padrão, grupos ativos em destaque com chips, seleção múltipla, contadores, busca e recorte refletido na URL.
 
 ## Comece em 3 passos
 
@@ -50,7 +51,7 @@ Para as duas últimas perguntas, veja a [referência de cotas](docs/COTAS_SISU.m
 4. `etl/normalizers.py` separa curso, formação, campus, turno e cota, preservando os valores originais.
 5. `etl/validator.py` bloqueia duplicatas, faixas inválidas e quedas suspeitas.
 6. `etl/main.py` grava `data/notas_corte.csv` (fonte canônica) e deriva `data/notas_corte.json` (`schema_version = 2.2`).
-7. `assets/app.js` oferece filtros, KPIs, gráficos, tabela paginada e exportação CSV.
+7. `assets/filtros.js` normaliza filtros, resumo dos grupos, ordenação (`ordem`/`direcao`) e querystring; `assets/app.js` oferece KPIs, gráficos, tabela paginada/ordenável e exportação CSV na ordem exibida.
 
 Quando PDF e XLSX trazem a mesma chave, o XLSX prevalece na Chamada Regular; o PDF acrescenta as Demais Chamadas e pode detalhar o turno oficial. Divergências ficam em `data/divergencias_coletadas.md`.
 
@@ -61,6 +62,8 @@ python -m etl.main --years 2025 --source xlsx --dry-run
 python -m etl.main --descoberta --dry-run
 python -m pytest -q
 node --check assets/app.js
+node --check assets/filtros.js
+node --test tests/test_filtros.js
 python -c "import yaml; yaml.safe_load(open('.github/workflows/coleta.yml'))"
 ```
 
@@ -82,8 +85,17 @@ docs/
   SOURCES.md
 etl/                # coleta, parsing, normalização e validação
 assets/
+  app.js            # renderização, KPIs, gráficos e tabela
+  filtros.js        # estado dos filtros e querystring
+  style.css
 index.html
 ```
+
+Os filtros usam “ou” dentro da mesma categoria e “e” entre categorias. “Todos” é o estado neutro (checkboxes desmarcados); marcar um valor cria uma seleção explícita. Os grupos começam fechados e os que vêm da URL abrem automaticamente, com o resumo em chips (`LB_EP`, `LI_PPI`, `+N`). A ordem de impacto é Ano → Modalidade → Turno oficial → Curso → Campus → Formação → Semestre.
+
+A URL pode ser copiada para compartilhar o recorte e a ordenação, por exemplo `?ano=2025&modalidade=LB_EP&modalidade=LI_PPI&turnoOficial=Noturno&ordem=curso&direcao=1`. O padrão (`ano` decrescente) não aparece na URL. A tabela e o CSV usam a mesma ordenação.
+
+O dashboard também inclui região única de anúncio para leitores de tela, foco visível, estados de carregamento/erro/vazio, KPIs por turno em lista, gráficos com contexto textual e primeira coluna fixa na tabela rolável do mobile.
 
 ## Referência de cotas
 
