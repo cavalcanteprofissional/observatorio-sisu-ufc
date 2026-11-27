@@ -3,8 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Notas de Corte SISU-UFC — Ciências Sociais</title>
-    <meta name="description" content="Evolução das notas de corte de Ciências Sociais — Licenciatura (UFC Fortaleza), todas as modalidades, 2021–2026.">
+    <title>Notas de Corte SISU — Painel de dados</title>
+    <meta name="description" content="Painel estático com notas de corte do SISU por ano, edição, turno e modalidade, a partir de fontes públicas oficiais.">
     <link rel="stylesheet" href="assets/style.css">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
     <script src="assets/app.js" defer></script>
@@ -12,9 +12,10 @@
   <body>
     <header class="cabecalho">
       <div class="container">
-        <p class="eyebrow">SISU-UFC · Fortaleza</p>
-        <h1>Notas de corte — Ciências Sociais (Licenciatura)</h1>
+        <p class="eyebrow">SISU · dados públicos</p>
+        <h1>Notas de corte do SISU</h1>
         <p class="subtitulo">Todas as modalidades · Chamada Regular e Demais Chamadas · por ano e semestre</p>
+        <p id="atualizado-em" class="atualizado">—</p>
       </div>
     </header>
 
@@ -94,6 +95,7 @@
       <section class="graficos" aria-label="Gráficos">
         <article class="card">
           <h2>Evolução das notas</h2>
+          <p class="nota-rodape">Com “Todas” as modalidades, cada ponto é a média das modalidades do turno.</p>
           <div class="grafico"><canvas id="grafico-evolucao"></canvas></div>
         </article>
         <article class="card">
@@ -127,7 +129,7 @@
         </div>
         <p id="tabela-vazia" class="vazio" hidden></p>
         <p class="nota-rodape">
-          Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial. “Vespertino e Noturno” é mapeado para Integral por decisão metodológica; o rótulo original permanece na coluna Turno oficial.
+          Clique em “PDF” ou “XLSX” para conferir o registro na fonte oficial. Turnos históricos são enquadrados como Integral por decisão metodológica; o rótulo original permanece na coluna Turno oficial.
         </p>
       </section>
     </main>

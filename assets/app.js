@@ -27,7 +27,7 @@ const rotulo = (registro) => `${registro.ano}/${registro.semestre}`;
 
 function valorNota(registro) {
   const valor = registro[estado.nota];
-  return typeof valor === 'number' ? valor : registro.nota_corte;
+  return typeof valor === 'number' ? valor : null;
 }
 
 function registrarAvisos(textos) {
@@ -73,15 +73,21 @@ function renderKpis(registros) {
       delta.textContent = 'sem dados no filtro';
       continue;
     }
-    valor.textContent = numero(valorNota(atual));
+    const notaAtual = valorNota(atual);
+    valor.textContent = numero(notaAtual);
+    if (notaAtual === null) {
+      delta.textContent = `sem nota disponível (${rotulo(atual)})`;
+      delta.classList.remove('positivo', 'negativo');
+      continue;
+    }
     const anteriorRegistro = anterior(registros, atual);
     const notaAnterior = anteriorRegistro ? valorNota(anteriorRegistro) : null;
-    if (!notaAnterior) {
+    if (notaAnterior === null) {
       delta.textContent = `sem registro anterior (${rotulo(atual)})`;
       delta.classList.remove('positivo', 'negativo');
       continue;
     }
-    const variacao = ((valorNota(atual) - notaAnterior) / notaAnterior) * 100;
+    const variacao = ((notaAtual - notaAnterior) / notaAnterior) * 100;
     delta.textContent = `${variacao >= 0 ? '+' : ''}${variacao.toFixed(1)}% vs. ${rotulo(anteriorRegistro)}`;
     delta.classList.toggle('positivo', variacao >= 0);
     delta.classList.toggle('negativo', variacao < 0);
@@ -106,19 +112,30 @@ function desenharGraficos(registros) {
     return;
   }
   const rotulos = rotulosOrdenados(registros);
-  const conjuntos = TURNOS.map((turno) => ({
-    label: turno.valor,
-    data: rotulos.map((rotuloAtual) => {
-      const encontrado = registros.find(
-        (r) => rotulo(r) === rotuloAtual && r.turno_oficial === turno.valor
-      );
-      return encontrado ? valorNota(encontrado) : null;
-    }),
-    borderColor: turno.cor,
-    backgroundColor: turno.cor,
-    spanGaps: false,
-    tension: 0.25,
-  })).filter((conjunto) => conjunto.data.some((valor) => valor !== null));
+  const agrupados = new Map();
+  for (const registro of registros) {
+    const nota = valorNota(registro);
+    if (nota === null) continue;
+    const chave = `${rotulo(registro)}|${registro.turno_oficial}`;
+    if (!agrupados.has(chave)) agrupados.set(chave, []);
+    agrupados.get(chave).push(registro);
+  }
+  const conjuntos = TURNOS.map((turno) => {
+    const grupos = rotulos.map((rotuloAtual) => agrupados.get(`${rotuloAtual}|${turno.valor}`) || []);
+    return {
+      label: turno.valor,
+      data: grupos.map((grupo) => {
+        if (!grupo.length) return null;
+        const soma = grupo.reduce((total, registro) => total + valorNota(registro), 0);
+        return soma / grupo.length;
+      }),
+      grupos,
+      borderColor: turno.cor,
+      backgroundColor: turno.cor,
+      spanGaps: false,
+      tension: 0.25,
+    };
+  }).filter((conjunto) => conjunto.data.some((valor) => valor !== null));
 
   const comum = {
     responsive: true,
@@ -129,11 +146,14 @@ function desenharGraficos(registros) {
         callbacks: {
           afterBody: (itens) => {
             const item = itens[0];
-            const registro = registros.find(
-              (r) => rotulo(r) === item.label && r.turno_oficial === item.dataset.label
-            );
-            if (!registro) return '';
-            return `${registro.edicao_sisu} · ${registro.modalidade} · ${registro.fonte_tipo}`;
+            const grupo = (item.dataset.grupos || [])[item.dataIndex] || [];
+            if (!grupo.length) return '';
+            const modalidades = [...new Set(grupo.map((registro) => registro.modalidade))];
+            const descricao = modalidades.length === 1
+              ? modalidades[0]
+              : `${modalidades.length} modalidades (média)`;
+            const fontes = [...new Set(grupo.map((registro) => registro.fonte_tipo))].join('/');
+            return `${grupo[0].edicao_sisu} · ${descricao} · ${fontes}`;
           },
         },
       },
@@ -235,8 +255,14 @@ function avisosPara(registros) {
   if (registros.some((r) => r.equivalencia_legacy)) {
     avisos.push('Atenção: há códigos L históricos (equivalências de cota com regras diferentes das atuais).');
   }
-  if (registros.some((r) => r.turno_oficial && r.turno_oficial !== r.turno)) {
-    avisos.push('Atenção: “Vespertino e Noturno” está enquadrado como Integral; o rótulo original está na tabela.');
+  const turnosHistoricos = [...new Set(
+    registros
+      .filter((r) => r.turno_oficial && r.turno_oficial !== r.turno)
+      .map((r) => r.turno_oficial)
+  )];
+  if (turnosHistoricos.length) {
+    const verbos = turnosHistoricos.length === 1 ? 'está' : 'estão';
+    avisos.push(`Atenção: ${turnosHistoricos.join(', ')} ${verbos} enquadrado(s) como Integral; o rótulo original está na tabela.`);
   }
   if (estado.nota === 'nota_corte_demais_chamadas' && registros.some((r) => !r.nota_corte_demais_chamadas)) {
     avisos.push('Demais Chamadas não existe em todas as edições; essas linhas mostram “—”.');
@@ -254,6 +280,7 @@ function render() {
 
 function montarFiltros() {
   const anos = [...new Set(estado.registros.map((r) => r.ano))].sort((a, b) => a - b);
+  estado.anosSelecionados = new Set(anos);
   const containerAnos = porId('filtro-anos');
   for (const ano of anos) {
     const rotuloAno = document.createElement('label');
@@ -314,6 +341,9 @@ async function carregar() {
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     const dados = await resposta.json();
     estado.registros = Array.isArray(dados.registros) ? dados.registros : [];
+    porId('atualizado-em').textContent = dados.atualizado_em
+      ? `Dados atualizados em ${dados.atualizado_em}`
+      : 'Data de atualização indisponível.';
     montarFiltros();
     render();
   } catch (erro) {

@@ -27,6 +27,7 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Duas colunas de nota exportadas
 - [x] Ambas as edições por ano com `semestre`
 - [x] Descoberta automática de 2026+
+- [x] Gráficos agregam por média quando “Todas” as modalidades está selecionada
 - [ ] Confirmar se o padrão dos gráficos deve ser `Demais Chamadas` em vez da Chamada Regular
 - [ ] Validar a conferência opcional do BigQuery em um projeto autorizado pelo usuário
 - [?] Confirmar se `L09` (2018) deve receber uma equivalência moderna
