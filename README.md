@@ -1,10 +1,10 @@
-# Notas de Corte SISU — BI da UFC
+# Observatório SISU-UFC
 
 <div align="center">
 
-<a href="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/coleta.yml"><img alt="Coleta de notas de corte" src="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/coleta.yml/badge.svg"></a>
-<a href="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/deploy.yml"><img alt="Deploy GitHub Pages" src="https://github.com/cavalcanteprofissional/bi_ufc/actions/workflows/deploy.yml/badge.svg"></a>
-<a href="https://cavalcanteprofissional.github.io/bi_ufc/"><img alt="Abrir dashboard no GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-Abrir%20dashboard-222222"></a>
+<a href="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/coleta.yml"><img alt="Coleta de notas de corte" src="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/coleta.yml/badge.svg"></a>
+<a href="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/deploy.yml"><img alt="Deploy GitHub Pages" src="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/deploy.yml/badge.svg"></a>
+<a href="https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/"><img alt="Abrir dashboard no GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-Abrir%20dashboard-222222"></a>
 <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&amp;logoColor=white">
 <img alt="JavaScript vanilla" src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&amp;logoColor=black">
 <img alt="HTML5" src="https://img.shields.io/badge/HTML5-UI-E34F26?logo=html5&amp;logoColor=white">
@@ -20,7 +20,7 @@
 
 <p>CSV canônico → JSON versionado → dashboard estático → publicação automática.</p>
 
-<p><a href="https://cavalcanteprofissional.github.io/bi_ufc/"><strong>Abrir dashboard publicado no GitHub Pages</strong></a></p>
+<p><a href="https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/"><strong>Abrir dashboard publicado no GitHub Pages</strong></a></p>
 
 <img src="docs/assets/dashboard-preview.png" alt="Prévia do dashboard de notas de corte com filtros, KPIs, gráfico de evolução e tabela" width="100%">
 
@@ -97,14 +97,14 @@ A partir de 2021 a base cobre **todos os cursos e campi da UFC** via XLSX MEC + 
 
 ## Explore o dashboard
 
-Versão publicada: [cavalcanteprofissional.github.io/bi_ufc/](https://cavalcanteprofissional.github.io/bi_ufc/).
+Versão publicada: [cavalcanteprofissional.github.io/observatorio-sisu-ufc/](https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/).
 
 Para rodar localmente, suba um servidor na raiz do repositório:
 
 ```bash
 python -m http.server 8000
 # Windows:
-python -m http.server 8000 --directory "D:\BACK UP\TECNOLOGIA\REPOSITORIOS\bi_ufc"
+python -m http.server 8000 --directory "D:\BACK UP\TECNOLOGIA\REPOSITORIOS\observatorio-sisu-ufc"
 ```
 
 Abra <http://localhost:8000/>. O uso de HTTP é obrigatório porque o painel carrega o JSON com `fetch`; abrir com `file://` não funciona.
@@ -362,7 +362,7 @@ Validações registradas na auditoria de 2026-11-28 (após ETL executado pelo us
 ## Estrutura do repositório
 
 ```text
-bi_ufc/
+observatorio-sisu-ufc/
 ├── .github/
 │   └── workflows/
 │       ├── coleta.yml         # coleta diária/manual, issue e versionamento dos dados

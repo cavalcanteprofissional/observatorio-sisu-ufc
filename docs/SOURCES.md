@@ -1,4 +1,4 @@
-# Fontes de dados — pesquisa inicial
+# Fontes de dados — Observatório SISU-UFC
 
 Pesquisa realizada em 2026-11-27.
 
