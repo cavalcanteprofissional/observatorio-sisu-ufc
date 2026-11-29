@@ -20,6 +20,10 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 - KPIs por turno passaram a uma lista com média, variação e `n`; gráfico de comparação mostra uma barra por modalidade com rótulos e contexto textual.
 - Tabela mantém a primeira coluna fixa e passa a ter dica de rolagem no mobile; “Limpar filtros” também restaura ordenação e busca.
 - README reformulado com preview do painel, badges de stack/CI, diagramas Mermaid da arquitetura do dashboard, do pipeline ETL e do versionamento.
+- Padronização da capitalização dos nomes canônicos de curso no CSV; `curso_original` preserva a redação da fonte.
+- `ABI` (Área Básica de Ingresso) passa a ser reconhecida em `formacao` quando a fonte não informa grau explícito; grau explícito prevalece sobre ABI.
+- Parser PDF histórico ampliado (2011–2020): formatos 2012/2, 2013 e PDFs modernos com extração por curso/campus/turno/modalidade, incluindo campus Cariri e turnos `Vespertino`/`Turno Indefinido`.
+- `schema_version` do JSON derivado passou para `2.3`; ETL executado pelo usuário em 2026-11-28 regenerou `data/notas_corte.csv` e `data/notas_corte.json` (**9.471 registros, 87 cursos, 7 campi, 2011–2025, 3.720 XLSX + 5.751 PDF**). Docs atualizados para refletir a base real; 38 registros históricos permanecem com `formacao = Não informado` por limitação da fonte.
 
 ## [0.4.0] - 2026-11-27
 

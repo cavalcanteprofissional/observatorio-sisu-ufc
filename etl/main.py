@@ -127,7 +127,7 @@ def escrever(registros: list[dict], data_coleta: str) -> None:
     json_temp.write_text(
         json.dumps(
             {
-                "schema_version": "2.2",
+                "schema_version": "2.3",
                 "atualizado_em": data_coleta,
                 "fonte_canonical": "data/notas_corte.csv",
                 "registros": registros_json,
@@ -205,7 +205,7 @@ def main(argv: list[str] | None = None) -> int:
                     incluir_legacy,
                     args.preservar_vespertino,
                     data_coleta,
-                    vocabulario_xlsx,
+                    vocabulario_xlsx if edicao.ano >= 2021 else (vocabulario_xlsx or anteriores),
                 )
                 for registro in encontrados:
                     chave_registro = chave(registro)

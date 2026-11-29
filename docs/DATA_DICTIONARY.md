@@ -1,6 +1,6 @@
 # Dicionário de dados
 
-Arquivo canônico: `data/notas_corte.csv` (27 colunas). `data/notas_corte.json` é gerado a partir dele e usado pelo frontend; `schema_version = 2.2`.
+Arquivo canônico: `data/notas_corte.csv` (27 colunas). `data/notas_corte.json` é gerado a partir dele e usado pelo frontend; `schema_version = 2.3`.
 
 ```csv
 ano,semestre,edicao_sisu,ies,ies_original,curso,curso_original,formacao,formacao_original,campus,campus_original,municipio_campus,turno,turno_oficial,turno_chave,turno_oficial_xlsx,modalidade,modalidade_original,equivalencia_legacy,nota_corte_chamada_regular,nota_corte_demais_chamadas,nota_corte,fonte_tipo,fonte_pdf,fonte_xlsx,data_coleta,observacao
@@ -16,11 +16,11 @@ ano,semestre,edicao_sisu,ies,ies_original,curso,curso_original,formacao,formacao
 | `edicao_sisu` | string | sim | Ex.: `SISU 2º/2021`, `SISU 2023/1`, `SISU 2025` |
 | `ies` | enum | sim | `UFC`; filtro fixo da pipeline |
 | `ies_original` | string | sim | Nome da IES como aparece na fonte |
-| `curso` | string | sim | Nome canônico sem grau: `Ciências Sociais`, `Administração` |
+| `curso` | string | sim | Nome canônico sem grau e sem prefixo `ABI -`: `Ciência de Dados`, `Educação Física`, `Administração` |
 | `curso_original` | string | sim | Curso como aparece na fonte, incluindo sufixos como `(DIURNO)` |
-| `formacao` | enum | sim | `Licenciatura`, `Bacharelado`, `Tecnólogo` ou `Não informado` |
+| `formacao` | enum | sim | `Licenciatura`, `Bacharelado`, `Tecnólogo`, `Área Básica de Ingresso` ou `Não informado` |
 | `formacao_original` | string | sim | Formação como aparece na fonte (`LICENCIATURA`, `BACHARELADO`, etc.) |
-| `campus` | enum | sim | `Fortaleza`, `Sobral`, `Crateús`, `Quixadá`, `Russas` ou `Itapajé` |
+| `campus` | enum | sim | `Cariri`, `Crateús`, `Fortaleza`, `Itapajé`, `Quixadá`, `Russas` ou `Sobral` |
 | `campus_original` | string | sim | Câmpus como aparece na fonte |
 | `municipio_campus` | string | sim | Município do câmpus quando disponível na fonte |
 | `turno` | enum | sim | Turno agrupado das séries: `Integral` ou `Noturno` |
@@ -66,6 +66,9 @@ Quando a mesma chave aparece nas duas fontes:
 - `equivalencia_legacy = true` exige aviso visual no dashboard.
 - `turno_oficial != turno` exige aviso de que o rótulo original foi enquadrado como `Integral`.
 - `curso`/`formacao`/`campus` são canônicos; os campos `_original` preservam a redação da fonte.
-- `modalidade` nunca é inferida a partir de `formacao`; Licenciatura/Bacharelado não são cotas.
-- Para 2011–2020 não há XLSX; a nota vem somente do PDF e a observação da edição explica o formato.
+- `curso` usa capitalização de título; siglas só permanecem em maiúsculas quando explicitamente permitidas (`UFC`).
+- `Área Básica de Ingresso` (`ABI`) é usada quando a fonte informa apenas a forma de ingresso; não é grau nem cota, e um grau explícito prevalece sobre ela.
+- `modalidade` nunca é inferida a partir de `formacao`; Licenciatura/Bacharelado/ABI não são cotas.
+- Para 2011–2020 não há XLSX; a nota vem do PDF histórico. A base atual (v2.3) inclui 5.751 registros `fonte_tipo=pdf`.
+- Existem 38 registros históricos com `formacao = Não informado` por limitação da fonte; não inferir grau sem evidência oficial.
 - Alterações na base devem seguir `docs/ALTERACOES_DADOS.md`.

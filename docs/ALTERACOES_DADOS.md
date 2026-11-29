@@ -4,6 +4,14 @@ Arquivo canônico: `data/notas_corte.csv`. O JSON é gerado **a partir dele** pe
 
 ## Histórico
 
+### 2026-11-28 — v2.3.0
+
+- Padronização de `curso`: capitalização de título com sigla preservada apenas para `UFC`; `curso_original` não é alterado.
+- `ABI` (Área Básica de Ingresso) reconhecida em `formacao` quando a fonte não informa grau explícito; grau explícito prevalece. `FORMACOES_CANONICAS` inclui `Área Básica de Ingresso`.
+- Parser PDF histórico ampliado (2011–2020): 2012/2, 2013 e PDFs modernos por curso/campus/turno/modalidade; campus Cariri; turnos `Vespertino` e `Turno Indefinido` normalizados com rótulo preservado.
+- `schema_version` do JSON passou para `2.3`. ETL executado pelo usuário em 2026-11-28 regenerou a base: **9.471 registros, 87 cursos, 7 campi, 27 colunas, 2011–2025, 3.720 XLSX + 5.751 PDF**.
+- Ressalva: 38 registros históricos (2011–2013) permanecem com `formacao = Não informado` por limitação da fonte PDF; manter até confirmação por fonte oficial.
+
 ### 2026-11-27 — v2.2.0
 
 - Base ampliada de 149 para **4.289 registros**, mantendo o recorte `ies = UFC` e cobrindo 2011–2025.

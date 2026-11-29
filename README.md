@@ -10,11 +10,11 @@
 <img alt="HTML5" src="https://img.shields.io/badge/HTML5-UI-E34F26?logo=html5&amp;logoColor=white">
 <img alt="CSS3" src="https://img.shields.io/badge/CSS3-Design-1572B6?logo=css3&amp;logoColor=white">
 <img alt="Chart.js 4.4.1" src="https://img.shields.io/badge/Chart.js-4.4.1-FF6384">
-<img alt="11 testes pytest" src="https://img.shields.io/badge/pytest-11%20testes-2A9D8F">
+<img alt="15 testes pytest" src="https://img.shields.io/badge/pytest-15%20testes-2A9D8F">
 <img alt="9 testes Node" src="https://img.shields.io/badge/node%3Atest-9%20testes-339933?logo=node.js&amp;logoColor=white">
 <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-CI%20%2B%20deploy-2088FF?logo=githubactions&amp;logoColor=white">
-<img alt="Schema 2.2" src="https://img.shields.io/badge/schema-2.2-0B6E4F">
-<img alt="4.289 registros" src="https://img.shields.io/badge/dataset-4%2C289%20registros-274C9B">
+<img alt="Schema 2.3" src="https://img.shields.io/badge/schema-2.3-0B6E4F">
+<img alt="9.471 registros" src="https://img.shields.io/badge/dataset-9%2C471%20registros-274C9B">
 
 <p><strong>Histórico limpo, auditável e explorável das notas de corte do SISU-UFC.</strong></p>
 
@@ -63,15 +63,15 @@ Este projeto transforma PDFs e planilhas oficiais do SISU em uma base histórica
 | Dimensão | Estado atual |
 | --- | --- |
 | Período | 2011–2025 |
-| Registros | 4.289 |
-| Cursos | 78 |
-| Campi | 6 |
+| Registros | 9.471 |
+| Cursos | 87 |
+| Campi | 7 (Cariri, Crateús, Fortaleza, Itapajé, Quixadá, Russas, Sobral) |
 | Colunas canônicas | 27 |
-| Fontes | 3.689 do XLSX do MEC + 600 do PDF da UFC |
+| Fontes | 3.720 do XLSX do MEC + 5.751 do PDF da UFC |
 | Atualização | diária às 06:00 UTC, com disparo manual |
-| Schema do JSON | `2.2` |
+| Schema do JSON | `2.3` |
 
-O escopo a partir de 2021 cobre **todos os cursos e campi da UFC**. O recorte 2011–2020 mantém o histórico disponível nos PDFs antigos, com expansão gradual prevista no roadmap.
+A partir de 2021 a base cobre **todos os cursos e campi da UFC** via XLSX MEC + PDF UFC. O recorte 2011–2020 foi ampliado pelo parser histórico de PDFs (formatos 2011–2020), mantendo `curso_original`/campos `_original` para auditoria.
 
 ---
 
@@ -134,7 +134,7 @@ Exemplo de recorte compartilhável:
 ```mermaid
 flowchart TB
     subgraph Fontes["Dados versionados"]
-        JSON[("data/notas_corte.json<br/>schema 2.2")]
+        JSON[("data/notas_corte.json<br/>schema 2.3")]
         CSV[("data/notas_corte.csv<br/>fonte canônica")]
         CSV --> JSON
     end
@@ -266,6 +266,7 @@ Existem duas camadas de versão: a do **esquema de dados** e a do **código/dash
 | `2.0.0` | CSV passa a ser canônico | 56 |
 | `2.1.0` | cobertura histórica 2011–2020 | 149 |
 | `2.2.0` | todas as modalidades, duas notas, dois semestres e todos os cursos | 4.289 |
+| `2.3.0` | padronização de cursos/ABI e parser histórico 2011–2020 ampliado | 9.471 |
 
 O JSON carrega `schema_version`, `atualizado_em`, `fonte_canonical` e `registros`. O histórico completo está em [`docs/ALTERACOES_DADOS.md`](docs/ALTERACOES_DADOS.md).
 
@@ -352,7 +353,7 @@ BIGQUERY_PROJECT=<projeto> python -m etl.bigquery_check --ano 2021
 | YAML dos workflows | `python -c "import yaml; yaml.safe_load(open('.github/workflows/coleta.yml'))"` |
 | Diff sem espaços problemáticos | `git diff --check` |
 
-Validações registradas na última entrega: **11/11** testes Python, **9/9** testes Node, `node --check` e `git diff --check` sem falhas.
+Validações registradas na auditoria de 2026-11-28 (após ETL executado pelo usuário): **15/15** testes Python, **9/9** testes Node, `node --check assets/app.js` e `git diff --check` sem falhas.
 
 ---
 
@@ -377,7 +378,7 @@ bi_ufc/
 ├── data/
 │   ├── divergencias_coletadas.md
 │   ├── notas_corte.csv        # fonte canônica (27 colunas)
-│   └── notas_corte.json       # consumido pelo dashboard (schema 2.2)
+│   └── notas_corte.json       # consumido pelo dashboard (schema 2.3)
 ├── docs/
 │   ├── assets/
 │   │   └── dashboard-preview.png
@@ -429,12 +430,13 @@ Leia a [referência de cotas](docs/COTAS_SISU.md) para detalhar lei, portarias, 
 
 ## Roadmap
 
-- estender a cobertura 2011–2020 para todos os cursos e campi;
+- revisar os 38 registros históricos com `formacao = Não informado` (limitação dos PDFs 2011–2013) e mapear formação quando houver fonte confiável;
+- confirmar a equivalência de códigos `L9`, `L10`, `L13` e `L14`;
+- formalizar a prioridade entre notas quando apenas uma delas existir;
 - criar tags semânticas para ligar releases do código ao `schema_version`;
 - permitir override/local do Chart.js para uso offline;
 - internacionalizar a interface;
-- validar a conferência opcional do BigQuery em um projeto autorizado;
-- decidir o destino dos registros com `formacao = Não informado`.
+- validar a conferência opcional do BigQuery em um projeto autorizado.
 
 ---
 

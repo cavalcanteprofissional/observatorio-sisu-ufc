@@ -11,7 +11,8 @@
 7. **Escopo ampliado:** a partir de 2021, incluir **todos os cursos e campi da UFC**, mantendo `ies = UFC` como filtro fixo.
 8. **Faseamento:** implementar primeiro 2021+ via XLSX do MEC + PDF da UFC; estender os PDFs históricos 2011–2020 depois.
 9. **Campos:** manter **valor canônico + valor original** para IES, curso, formação, campus e turno; nunca descartar `modalidade_original`.
-10. **Conceitos:** `formacao` (Licenciatura/Bacharelado) e `modalidade` (cota) são filtros separados e nunca inferidos um do outro.
+10. **Conceitos:** `formacao` (Licenciatura/Bacharelado/Tecnólogo/Área Básica de Ingresso) e `modalidade` (cota) são filtros separados e nunca inferidos um do outro.
+11. **Curso e ABI:** unificar a capitalização dos nomes canônicos e remover o prefixo `ABI -`; `ABI` (Área Básica de Ingresso) vai para `formacao` quando a fonte não informa grau, preservando os campos `_original`.
 
 ## Reexplicação da pergunta 3
 
@@ -60,9 +61,9 @@ Decisões adotadas para viabilizar a coleta com PDFs antigos:
 
 ## Ainda em aberto
 
+- Revisar/mapear 38 registros históricos com `formacao = Não informado` (PDFs 2011–2013) com fonte oficial.
 - O dashboard deve trocar o padrão dos gráficos para `Demais Chamadas`? Hoje o padrão é `Chamada Regular`; o seletor de nota está implementado.
 - O workflow deve criar a issue automaticamente quando a coleta falhar? Hoje ele comenta/cria issue apenas se houver `data/issue_payload.md`, comportamento já ativo.
 - Deseja vender o Chart.js no repositório para funcionar totalmente offline? Hoje ele vem de CDN.
-- Os PDFs 2011–2020 devem passar a cobrir todos os cursos/campi, seguindo o padrão adotado para 2021+?
 - `turno_chave` deve virar filtro explícito no dashboard ou permanece apenas como chave de auditoria/exportação?
-- Qual o destino dos 8 registros com `formacao = Não informado` e dos códigos `L9`, `L10`, `L13`, `L14` sem equivalência confirmada?
+- Qual o destino dos códigos `L9`, `L10`, `L13`, `L14` sem equivalência confirmada?

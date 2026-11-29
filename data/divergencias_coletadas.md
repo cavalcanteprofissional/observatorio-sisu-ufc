@@ -1,6 +1,6 @@
 # Divergências automáticas da última coleta
 
-Coletado em: 2026-11-27
+Coletado em: 2026-11-28
 
 - SISU 2023/1/Letras - Português e Alemão/Licenciatura/Fortaleza/Matutino e Vespertino/AC: PDF=625.98 XLSX=626.38 (XLSX prevalece)
 - SISU 2025/Direito/Bacharelado/Fortaleza/Integral/AC: PDF=769.06 XLSX=774.0 (XLSX prevalece)

@@ -52,14 +52,14 @@ EDICOES: tuple[Edicao, ...] = (
         "SISU 2012/2",
         f"{_PDF_BASE}/2014/02/notas-de-corte-2012-2.pdf",
         "",
-        "PDF sem registros de Ciências Sociais - Licenciatura em Fortaleza.",
+        "Sem cotas discriminadas; todos os cursos e campi, com turnos D/N.",
     ),
     Edicao(
         2013,
         "SISU 2013",
         f"{_PDF_BASE}/2014/02/notas-de-corte-2013.pdf",
         "",
-        "Códigos AC, L2 e L4; L4 equivale ao atual L6.",
+        "Códigos AC e L1-L4; nota final por classe; L4 equivale ao atual L6.",
     ),
     Edicao(
         2014,

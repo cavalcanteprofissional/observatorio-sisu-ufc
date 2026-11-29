@@ -22,19 +22,19 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Parser de PDF da UFC (duas colunas de nota e formatos 2011–2020)
 - [x] Normalização de todas as modalidades, turnos e notas
 - [x] Validação antes de gravar (não sobrescrever com dados inválidos)
-- [x] CSV canônico com 4.289 registros e JSON derivado (`schema_version = 2.2`)
-- [x] Testes unitários dos normalizadores e validador
+- [x] CSV canônico e JSON derivado regenerados (`schema_version = 2.3`) — **9.471 registros, 87 cursos, 7 campi** após ETL executado pelo usuário em 2026-11-28
+- [x] Testes unitários dos normalizadores e validador (15 pytest)
 - [x] Inclusão de L* como equivalência histórica, com aviso
 - [x] `Vespertino e Noturno` mapeado para `Integral`, com rótulo preservado
-- [x] Duas colunas de nota exportadas
-- [x] Ambas as edições por ano com `semestre`
-- [x] Descoberta automática de 2026+
-- [x] Gráficos agregam por média quando “Todas” as modalidades está selecionada
-- [x] Todos os cursos/campi UFC a partir de 2021, com canônico + original
+- [x] Diff e proteção contra redução indevida da base
+- [x] `data_coleta` via CLI/env para rodadas reprodutíveis
+- [x] Colunas canônicas + originais (curso, formação, campus, turno, IES)
+- [x] `formacao` separada de `modalidade`
+- [x] PDF como fonte complementar 2021+ (chamada regular + demais)
 - [x] Parser 2021+ genérico (ordens de colunas diferentes e notas duplicadas)
 - [x] `turno_chave` para preservar turnos específicos sem sobrescrever o XLSX
-- [ ] Estender 2011–2020 para todos os cursos/campi
-- [?] Definir destino dos 8 registros com `formacao = Não informado`
+- [x] Parser histórico 2011–2020 ampliado (2012/2, 2013, PDFs modernos, campus Cariri, turnos indefinidos/vespertino)
+- [ ] Revisar 38 registros históricos com `formacao = Não informado` (PDFs 2011–2013; mapear com fonte confiável)
 - [ ] Confirmar se o padrão dos gráficos deve ser `Demais Chamadas` em vez da Chamada Regular
 - [ ] Validar a conferência opcional do BigQuery em um projeto autorizado pelo usuário
 - [?] Confirmar se `L09` (2018) deve receber uma equivalência moderna
@@ -69,10 +69,12 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Issue automática em caso de falha
 - [ ] Validar execução real dos workflows após o segundo push
 
-## Estado da entrega (2026-11-27)
-- [x] Base regenerada: 4.289 registros, 78 cursos, 6 campi, 27 colunas e `schema_version = 2.2`
-- [x] Validações locais: `python -m pytest -q` (11/11), `node --check assets/app.js`, `py_compile` e `git diff --check`
-- [x] Documentação de cotas, README, dicionário, changelog e skill atualizados
-- [x] Reiniciar o OpenCode para carregar a skill `cotas-sisu` e confirmar com uma pergunta de teste sobre `LB_EP`
-- [x] Validações de UI: `node --check assets/app.js`, `node --test tests/test_filtros.js` e `git diff --check`
-- [x] 2ª rodada validada: pytest 11/11, `node --check` em app/filtros, `node --test` 9/9 e `git diff --check`
+## Estado da entrega (2026-11-28)
+
+- [x] ETL executado pelo usuário (`python -m etl.main`) e base auditada
+- [x] Base atual: **9.471 registros, 87 cursos, 7 campi, 27 colunas, `schema_version = 2.3`**
+- [x] Fontes: 3.720 XLSX MEC + 5.751 PDF UFC; 2011–2025; 17 edições; semestres 1:9408/2:63
+- [x] Formações: Bacharelado 7208, Licenciatura 2085, Tecnólogo 122, ABI 18, Não informado 38 (histórico 2011–2013)
+- [x] Validações locais: `python -m pytest -q` (15/15), `node --check assets/app.js`, `node --test tests/test_filtros.js` (9/9), `git diff --check`
+- [x] Docs/changelog/readme/todo/skill atualizados para refletir a base real
+- [ ] Revisar 38 `Não informado` históricos com fonte confiável antes de release/tag

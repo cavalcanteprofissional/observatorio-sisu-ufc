@@ -81,10 +81,14 @@ Ao longo do trabalho, uma versão inicial mapeava incorretamente `L14` para `LB_
 
 Até a v2.1, o projeto ficava restrito a `Ciências Sociais — Licenciatura` em Fortaleza. Na v2.2, `curso` e `formacao` viraram colunas independentes e o parser 2021+ usa o vocabulário do XLSX para aceitar qualquer curso/câmpus da UFC. Isso inclui, por exemplo, `CIÊNCIAS SOCIAIS (DIURNO)` (INEP `313982`), que antes ficava fora do dataset.
 
-O campo `formacao_original` preserva o texto da fonte. Quando a planilha não permite inferir o grau, a pipeline grava `formacao = Não informado` em vez de inventar uma formação. Isso ocorre em 8 registros atualmente.
+O campo `formacao_original` preserva o texto da fonte. Quando a planilha não permite inferir o grau, a pipeline grava `formacao = Não informado` em vez de inventar uma formação. A exceção é a ABI: se a fonte traz `Área Básica de Ingresso (ABI)`, o campo canônico passa a `Área Básica de Ingresso` (v2.3), sem confundir forma de ingresso com grau ou cota.
+
+`ABI` significa **Área Básica de Ingresso**, uma forma de ingresso com habilitação dupla em Licenciatura e Bacharelado na mesma entrada (ex.: Educação Física da UFC). Os 8 registros de 2025 chegaram como `ABI - EDUCAÇÃO FÍSICA` em `curso_original`; no campo canônico `curso`, o prefixo foi removido para `Educação Física`, e a informação ABI ficou em `formacao`/`formacao_original`. Se a fonte trouxer grau explícito, ele prevalece sobre ABI.
+
+Desde a v2.3, a capitalização dos nomes canônicos de curso é uniforme: `Ciência de Dados`, `Dança`, `Design - Moda`, `Engenharia Civil`, `Engenharia de Minas`, `Engenharia de Pesca` e `Redes de Computadores`. Apenas siglas explicitamente permitidas (`UFC`) permanecem em maiúsculas; `curso_original` não é alterado.
 
 ## Escopo atual da base
 
-A base gerada em 2026-11-27 contém 4.289 registros, 78 cursos e 6 campi (`Fortaleza`, `Sobral`, `Crateús`, `Quixadá`, `Russas`, `Itapajé`). A distribuição de formação é 3.198 Bacharelados, 966 Licenciaturas, 117 Tecnólogos e 8 `Não informado`. As divergências automáticas ficam em `data/divergencias_coletadas.md`.
+A base gerada em 2026-11-28 (ETL executado pelo usuário) contém **9.471 registros, 87 cursos e 7 campi** (`Cariri`, `Crateús`, `Fortaleza`, `Itapajé`, `Quixadá`, `Russas`, `Sobral`), 2011–2025, 17 edições. Distribuição de formação: 7.208 Bacharelado, 2.085 Licenciatura, 122 Tecnólogo, 18 Área Básica de Ingresso e 38 `Não informado`. Fontes: 3.720 XLSX MEC + 5.751 PDF UFC. As divergências automáticas ficam em `data/divergencias_coletadas.md`.
 
-Os PDFs 2011–2020 continuam com o recorte original disponível nessas fontes; a extensão desses anos para todos os cursos/campi está registrada em `docs/OPEN_QUESTIONS.md`.
+Os 38 `Não informado` são registros históricos de PDFs 2011–2013 sem grau explícito identificável pelo parser; devem ser revisados com fonte oficial antes de inferência.

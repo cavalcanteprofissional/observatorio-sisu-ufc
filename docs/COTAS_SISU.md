@@ -17,7 +17,7 @@ Fontes primárias:
 | Termo do CSV/dashboard | Significado | Não confundir com |
 | --- | --- | --- |
 | `curso` | Nome do curso, sem o grau: `Ciências Sociais`, `Administração` | `formacao` |
-| `formacao` | Grau do curso: `Licenciatura`, `Bacharelado`, `Tecnólogo` | `modalidade` |
+| `formacao` | Grau do curso (`Licenciatura`, `Bacharelado`, `Tecnólogo`) ou forma de ingresso `Área Básica de Ingresso` (ABI) | `modalidade` |
 | `modalidade` | Código canônico da concorrência/cota: `AC`, `LB_EP`, `LI_PPI` | `formacao` |
 | `modalidade_original` | Código como apareceu na fonte: `L1`, `L01`, `LB_EP` | `modalidade` |
 | `turno` | Turno agrupado usado nas séries: `Integral`, `Noturno` | `turno_oficial` |
@@ -25,6 +25,8 @@ Fontes primárias:
 | `turno_chave` | Chave de deduplicação: rótulo específico do PDF ou turno do XLSX | `turno` |
 
 **Regra de ouro:** Licenciatura/Bacharelado é **formação**. AC/LB_*/LI_* é **modalidade de concorrência (cota)**. O dashboard mantém os dois conceitos em filtros separados.
+
+> `Área Básica de Ingresso` (ABI) é a única exceção não-grau em `formacao`: registra a forma de ingresso com dupla habilitação quando a fonte não informa o grau. Não é cota e não substitui um grau explícito.
 
 ## Regras gerais
 

@@ -5,14 +5,24 @@ from __future__ import annotations
 import re
 import unicodedata
 
-FORMACOES_CANONICAS = ("Licenciatura", "Bacharelado", "Tecnólogo", "Não informado")
+FORMACAO_ABI = "Área Básica de Ingresso"
+FORMACOES_CANONICAS = (
+    "Licenciatura",
+    "Bacharelado",
+    "Tecnólogo",
+    FORMACAO_ABI,
+    "Não informado",
+)
 _PALAVRAS_PEQUENAS = {"da", "de", "do", "das", "dos", "e"}
+_SIGLAS_PRESERVADAS = {"UFC"}
+_ABI_PREFIXO_RE = re.compile(r"^\s*ABI\s*[-–—]\s*", flags=re.IGNORECASE)
 _CAMPUS_CANONICOS = (
     ("ITAPAJ", "Itapajé"),
     ("CRATEUS", "Crateús"),
     ("QUIXADA", "Quixadá"),
     ("SOBRAL", "Sobral"),
     ("RUSSAS", "Russas"),
+    ("CARIRI", "Cariri"),
     ("FORTALEZA", "Fortaleza"),
 )
 _FORMACAO_FINAL_RE = re.compile(
@@ -65,7 +75,7 @@ def _titulo(valor: object) -> str:
     for posicao, parte in enumerate(partes):
         if posicao and parte.lower() in _PALAVRAS_PEQUENAS:
             ajustadas.append(parte.lower())
-        elif parte.isupper() and len(parte) <= 5:
+        elif parte.isupper() and parte in _SIGLAS_PRESERVADAS:
             ajustadas.append(parte)
         else:
             ajustadas.append(parte.capitalize())
@@ -87,6 +97,8 @@ def normalizar_formacao(valor: object) -> str:
         return "Bacharelado"
     if "TECNOL" in texto:
         return "Tecnólogo"
+    if "AREA BASICA DE INGRESSO" in texto or re.search(r"\bABI\b", texto):
+        return FORMACAO_ABI
     return "Não informado"
 
 
@@ -103,8 +115,9 @@ def separar_curso_formacao(
     formacao_canonical = normalizar_formacao(formacao_fonte)
     if formacao_canonical == "Não informado":
         formacao_canonical = normalizar_formacao(encontrada)
+    curso_canonical = _ABI_PREFIXO_RE.sub("", texto)
     return (
-        _titulo(texto) or "Não informado",
+        _titulo(curso_canonical) or "Não informado",
         texto,
         formacao_canonical,
         formacao_fonte or encontrada,
@@ -176,12 +189,16 @@ def detectar_turno_oficial(valor: object) -> str | None:
         return "Vespertino e Noturno"
     if "MATUTINO E VESPERTINO" in texto:
         return "Matutino e Vespertino"
+    if "TURNO INDEFINIDO" in texto:
+        return "Turno Indefinido"
     if "INTEGRAL" in texto:
         return "Integral"
     if "DIURNO" in texto:
         return "Diurno"
     if "NOTURNO" in texto:
         return "Noturno"
+    if re.search(r"\bVESPERTINO\b", texto):
+        return "Vespertino"
     return None
 
 
@@ -189,7 +206,13 @@ def normalizar_turno(valor: object, preservar_vespertino: bool = False) -> str |
     oficial = detectar_turno_oficial(valor)
     if oficial is None:
         return None
-    if oficial in {"Vespertino e Noturno", "Matutino e Vespertino", "Diurno"}:
+    if oficial in {
+        "Vespertino e Noturno",
+        "Matutino e Vespertino",
+        "Vespertino",
+        "Diurno",
+        "Turno Indefinido",
+    }:
         return oficial if preservar_vespertino else "Integral"
     return oficial
 
@@ -201,7 +224,12 @@ def parse_nota(valor: object) -> float | None:
         nota = float(valor)
     else:
         texto = str(valor).strip()
-        if not texto or "NAO SE APLICA" in espacos_normalizados(texto) or texto.startswith("-"):
+        if (
+            not texto
+            or "NAO SE APLICA" in espacos_normalizados(texto)
+            or re.fullmatch(r"N\s*/\s*A", texto, flags=re.IGNORECASE)
+            or texto.startswith("-")
+        ):
             return None
         encontrado = _NUMERO_RE.search(texto.replace("\xa0", " "))
         if not encontrado:
