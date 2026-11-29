@@ -5,10 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Observatório SISU-UFC — Notas de Corte</title>
     <meta name="description" content="Observatório estático com notas de corte do SISU-UFC por ano, edição, turno e modalidade, a partir de fontes públicas oficiais.">
-    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/style.css?v=7">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-    <script src="assets/filtros.js" defer></script>
-    <script src="assets/app.js" defer></script>
+    <script src="assets/filtros.js?v=2" defer></script>
+    <script src="assets/app.js?v=3" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -35,13 +35,13 @@
         <span>Carregando base de notas de corte…</span>
       </div>
 
-      <div id="erro" class="erro" hidden>
+      <div id="erro" class="erro" role="alert" hidden>
         <h2>Não foi possível carregar o painel</h2>
         <p id="erro-mensagem"></p>
         <button id="tentar-novamente" type="button">Tentar novamente</button>
       </div>
 
-      <div id="aviso" class="aviso" hidden></div>
+      <div id="aviso" class="aviso" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
       <section aria-labelledby="titulo-filtros" class="card filtros">
         <div class="filtros-cabecalho">
@@ -59,7 +59,7 @@
             <button id="limpar-filtros" type="button" class="botao-secundario" aria-disabled="true">Limpar filtros</button>
           </div>
         </div>
-        <p class="nota-rodape">Todas as categorias começam em “Todos” e fechadas. Abra uma categoria e marque os valores desejados: dentro dela a busca é “ou”; entre categorias, é “e”.</p>
+        <p class="nota-rodape">Todas as categorias começam em “Todos” e fechadas. Abra uma categoria e marque os valores desejados: dentro dela a busca é “ou”; entre categorias, é “e”. Os contadores consideram os outros filtros; valores com zero resultado ficam desabilitados.</p>
         <div id="filtros-grupos" class="filtros-grid"></div>
       </section>
 
@@ -138,9 +138,13 @@
       </section>
     </main>
 
-    <footer class="rodape">
-      <div class="container">
-        <p>Dados públicos: <a href="https://sisu.ufc.br/pt/notas-de-corte-2/" target="_blank" rel="noreferrer">SISU-UFC</a> e <a href="https://www.gov.br/mec/pt-br/sisu/documentos" target="_blank" rel="noreferrer">MEC</a>. Projeto independente.</p>
+    <footer class="rodape rodape-padrao">
+      <div class="container rodape-conteudo">
+        <p class="rodape-copyright">&copy; <span id="ano-rodape">2026</span> Lucas Cavalcante.<br class="rodape-quebra"> Todos os direitos reservados.</p>
+        <a class="rodape-assinatura" href="https://github.com/cavalcanteprofissional" target="_blank" rel="noopener noreferrer">
+          <span>Produzido por</span>
+          <img src="assets/images/assinatura-lucas.png" alt="Lucas Cavalcante" width="103" height="80" loading="lazy">
+        </a>
       </div>
     </footer>
   </body>

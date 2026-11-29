@@ -1,0 +1,39 @@
+name: Testes
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  testes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependências Python
+        run: python -m pip install -r requirements.txt -r requirements-analise.txt
+
+      - name: Testes Python
+        run: python -m pytest -q
+
+      - name: Testes JavaScript
+        run: node --test tests/test_analise_filtros.js tests/test_filtros.js tests/test_estatistica.js
+
+      - name: Checagem de sintaxe JavaScript
+        run: node --check assets/app.js && node --check assets/filtros.js && node --check assets/filtros-analise.js && node --check assets/analise.js && node --check assets/estatistica.js
+
+      - name: Checagem de diff
+        run: git diff --check

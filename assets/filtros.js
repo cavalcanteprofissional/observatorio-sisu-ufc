@@ -51,6 +51,16 @@
     return valores;
   }
 
+  function compararValores(va, vb, direcao) {
+    const aVazio = va === null || va === undefined || va === '';
+    const bVazio = vb === null || vb === undefined || vb === '';
+    if (aVazio && bVazio) return 0;
+    if (aVazio) return 1;
+    if (bVazio) return -1;
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * direcao;
+    return String(va).localeCompare(String(vb), 'pt-BR') * direcao;
+  }
+
   function dominios(registros) {
     const resultado = {};
     for (const definicao of DEFINICOES) {
@@ -129,6 +139,24 @@
     return params.toString();
   }
 
+  function parametrosInvalidos(search, dominiosPorChave) {
+    const params = new URLSearchParams(search);
+    const ignorados = [];
+    for (const definicao of DEFINICOES) {
+      const permitidos = dominiosPorChave[definicao.chave] || [];
+      for (const valor of params.getAll(definicao.chave)) {
+        if (!permitidos.includes(valor)) ignorados.push(`${definicao.rotulo}: ${valor}`);
+      }
+    }
+    const nota = params.get('nota');
+    if (nota && !NOTAS.includes(nota)) ignorados.push(`Nota exibida: ${nota}`);
+    const ordem = params.get('ordem');
+    if (ordem && !COLUNAS_ORDENAVEIS.includes(ordem)) ignorados.push(`Ordenação: ${ordem}`);
+    const direcao = params.get('direcao');
+    if (direcao && !['1', '-1'].includes(direcao)) ignorados.push(`Direção: ${direcao}`);
+    return ignorados;
+  }
+
   function deQueryString(search, dominiosPorChave) {
     const estado = novoEstado();
     const params = new URLSearchParams(search);
@@ -158,11 +186,13 @@
     NOTAS,
     ORDEM_TURNOS,
     alternarValor,
+    compararValores,
     deQueryString,
     dominios,
     filtrarRegistros,
     novoEstado,
     paraQueryString,
+    parametrosInvalidos,
     quantidadeSelecionada,
     resumoValores,
     selecionarTodos,

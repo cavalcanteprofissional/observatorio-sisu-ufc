@@ -5,10 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Análise avançada — Observatório SISU-UFC</title>
     <meta name="description" content="Exploração avançada das notas de corte do SISU-UFC: boxplots, correlação, ACF/PACF, ARIMA e SARIMA didático.">
-    <link rel="stylesheet" href="assets/style.css">
-    <link rel="stylesheet" href="assets/analise.css">
+    <link rel="stylesheet" href="assets/style.css?v=7">
+    <link rel="stylesheet" href="assets/analise.css?v=4">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
-    <script src="assets/analise.js?v=6" defer></script>
+    <script src="assets/filtros.js?v=2" defer></script>
+    <script src="assets/filtros-analise.js?v=1" defer></script>
+    <script src="assets/analise.js?v=8" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
@@ -35,13 +37,13 @@
         <span>Carregando séries, modelos e registros…</span>
       </div>
 
-      <div id="erro" class="erro" hidden>
+      <div id="erro" class="erro" role="alert" hidden>
         <h2>Não foi possível carregar a análise</h2>
         <p id="erro-mensagem"></p>
         <button id="tentar-novamente" type="button">Tentar novamente</button>
       </div>
 
-      <div id="aviso" class="aviso" hidden></div>
+      <div id="aviso" class="aviso" role="status" aria-live="polite" aria-atomic="true" hidden></div>
 
       <details class="card metodologia">
         <summary>Como ler esta análise</summary>
@@ -67,6 +69,7 @@
 
       <section aria-labelledby="titulo-controles" class="card controles">
         <h2 id="titulo-controles">Controles da análise</h2>
+        <p id="resumo-filtros-analise" class="resumo-filtros" role="status">Todos os cursos.</p>
         <div class="controles-grid">
           <label class="controle-controle controle-largo">
             <span>Série temporal</span>
@@ -90,10 +93,20 @@
               <option value="modalidade">Boxplot por modalidade</option>
             </select>
           </label>
-          <label class="controle-controle">
-            <span>Curso (filtro das distribuições)</span>
-            <select id="curso"></select>
-          </label>
+          <details id="filtro-cursos" class="filtro-grupo filtro-grupo-analise">
+            <summary>
+              <span class="filtro-titulo">Cursos</span>
+              <span id="resumo-cursos" class="filtro-selecao"></span>
+            </summary>
+            <div class="filtro-corpo">
+              <div class="filtro-acoes">
+                <button id="todos-cursos" type="button" aria-pressed="true">Todos</button>
+                <input id="busca-cursos" class="filtro-busca" type="search" placeholder="Buscar curso" aria-label="Buscar curso">
+              </div>
+              <div id="opcoes-cursos" class="filtro-opcoes filtro-opcoes--chips"></div>
+              <button id="limpar-cursos" type="button" class="botao-secundario filtro-limpar" disabled>Limpar filtros</button>
+            </div>
+          </details>
           <label class="controle-controle">
             <span>Ano inicial</span>
             <select id="ano-inicio"></select>
@@ -236,9 +249,13 @@
       </section>
     </main>
 
-    <footer class="rodape">
-      <div class="container">
-        <p>Dados públicos: <a href="https://sisu.ufc.br/pt/notas-de-corte-2/" target="_blank" rel="noreferrer">SISU-UFC</a> e <a href="https://www.gov.br/mec/pt-br/sisu/documentos" target="_blank" rel="noreferrer">MEC</a>. Projeto independente.</p>
+    <footer class="rodape rodape-padrao">
+      <div class="container rodape-conteudo">
+        <p class="rodape-copyright">&copy; <span id="ano-rodape">2026</span> Lucas Cavalcante.<br class="rodape-quebra"> Todos os direitos reservados.</p>
+        <a class="rodape-assinatura" href="https://github.com/cavalcanteprofissional" target="_blank" rel="noopener noreferrer">
+          <span>Produzido por</span>
+          <img src="assets/images/assinatura-lucas.png" alt="Lucas Cavalcante" width="103" height="80" loading="lazy">
+        </a>
       </div>
     </footer>
   </body>

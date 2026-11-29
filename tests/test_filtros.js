@@ -27,6 +27,15 @@ test('filtros seguem a ordem de impacto e expõem apenas colunas ordenáveis', (
   assert.equal(Filtros.COLUNAS_ORDENAVEIS.includes('nao_existe'), false);
 });
 
+test('comparador mantém vazios no fim e respeita direção', () => {
+  assert.equal(Filtros.compararValores(1, 2, 1) < 0, true);
+  assert.equal(Filtros.compararValores(1, 2, -1) > 0, true);
+  assert.equal(Filtros.compararValores('AC', 'LB_EP', 1) < 0, true);
+  assert.equal(Filtros.compararValores(null, 10, -1) > 0, true);
+  assert.equal(Filtros.compararValores(10, '', 1) < 0, true);
+  assert.equal(Filtros.compararValores(null, '', -1), 0);
+});
+
 test('filtro usa OU dentro da categoria e E entre categorias', () => {
   const estado = Filtros.novoEstado();
   estado.filtros.ano = { modo: 'custom', valores: ['2024'] };
@@ -101,6 +110,21 @@ test('querystring preserva seleções, nota e ordenação; ignora valores descon
   assert.equal(params.get('ordem'), 'curso');
   assert.equal(params.get('direcao'), '1');
   assert.deepEqual(Filtros.deQueryString(`?${query}`, dominios).filtros, estado.filtros);
+});
+
+test('parâmetros inválidos da URL são listados para aviso', () => {
+  const dominios = Filtros.dominios(registros);
+  assert.deepEqual(
+    Filtros.parametrosInvalidos(
+      '?ano=2025&curso=Inexistente&nota=invalida&ordem=nao_existe&direcao=0',
+      dominios
+    ),
+    ['Curso: Inexistente', 'Nota exibida: invalida', 'Ordenação: nao_existe', 'Direção: 0']
+  );
+  assert.deepEqual(
+    Filtros.parametrosInvalidos('?ano=2025&modalidade=AC&ordem=curso&direcao=1', dominios),
+    []
+  );
 });
 
 test('ordenação e direção inválidas caem no padrão', () => {

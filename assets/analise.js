@@ -249,12 +249,29 @@ const E = (function () {
     return { ids, rotulos, matriz, pares };
   }
 
+  function indiceMelhorAicc(melhores) {
+    if (!Array.isArray(melhores) || !melhores.length) return -1;
+    let indice = -1;
+    let menor = Infinity;
+    for (let posicao = 0; posicao < melhores.length; posicao += 1) {
+      const detalhes = melhores[posicao];
+      const bruto = detalhes && detalhes.aicc;
+      if (bruto === null || bruto === undefined || bruto === '') continue;
+      const valor = Number(bruto);
+      if (!Number.isFinite(valor) || valor >= menor) continue;
+      menor = valor;
+      indice = posicao;
+    }
+    return indice;
+  }
+
   return {
     acf,
     banda,
     caixaQuartis,
     correlacionarSeries,
     depurados,
+    indiceMelhorAicc,
     desvioPadrao,
     histograma,
     kde,
@@ -273,24 +290,15 @@ const CORES_GRAFICO = [
   '#8a6d3b', '#3f6f2b', '#6b4c9a', '#a0522d', '#2f6f6f', '#8b3a62',
 ];
 
-const estado = {
+const estado = Object.assign(FiltrosAnalise.novoEstado(), {
+  carregado: false,
   modelos: null,
   series: [],
   registros: [],
-  anos: [],
-  serieId: '',
-  frequencia: 'anual',
-  modeloIndex: 0,
-  vista: 'ano',
-  curso: '',
-  anoInicio: '',
-  anoFim: '',
-  metodo: 'pearson',
-  minimo: 10,
-  quantidade: 12,
-  busca: '',
+  dominios: {},
+  avisosUrl: [],
   graficos: {},
-};
+});
 
 let eventosInstalados = false;
 let eventosBasicosInstalados = false;
@@ -308,6 +316,74 @@ function numero(valor) {
 
 function anunciar(texto) {
   porId('anuncio').textContent = texto;
+}
+
+const IDS_GRAFICOS = [
+  'grafico-ajuste',
+  'grafico-acf',
+  'grafico-decomposicao',
+  'grafico-residuos-hist',
+  'grafico-residuos-qq',
+  'grafico-residuos-acf',
+  'grafico-boxplot',
+  'grafico-violino',
+];
+
+const CONTEXTOS_GRAFICOS = {
+  'grafico-ajuste': 'ajuste-contexto',
+  'grafico-acf': 'acf-contexto',
+  'grafico-decomposicao': 'decomposicao-contexto',
+  'grafico-residuos-hist': 'residuos-contexto',
+  'grafico-residuos-qq': 'residuos-contexto',
+  'grafico-residuos-acf': null,
+  'grafico-boxplot': 'boxplot-contexto',
+  'grafico-violino': 'violino-contexto',
+};
+
+const IDS_CONTROLES = [
+  'serie', 'frequencia', 'modelo', 'vista', 'todos-cursos', 'busca-cursos',
+  'limpar-cursos', 'ano-inicio', 'ano-fim', 'metodo', 'minimo', 'quantidade',
+  'busca-correlacao', 'resetar', 'exportar-serie', 'exportar-modelo',
+];
+
+function definirAriaGrafico(id, texto) {
+  const canvas = porId(id);
+  if (canvas) canvas.setAttribute('aria-label', texto);
+}
+
+function mostrarVazio(canvasId, mensagem, contextoId) {
+  const canvas = porId(canvasId);
+  if (!canvas) return;
+  const area = canvas.parentElement;
+  let vazio = area.querySelector('.grafico-vazio');
+  if (!vazio) {
+    vazio = document.createElement('p');
+    vazio.className = 'grafico-vazio';
+    vazio.setAttribute('role', 'status');
+    area.appendChild(vazio);
+  }
+  vazio.textContent = mensagem;
+  canvas.hidden = true;
+  canvas.setAttribute('aria-hidden', 'true');
+  if (contextoId && porId(contextoId)) porId(contextoId).textContent = mensagem;
+  definirAriaGrafico(canvasId, mensagem);
+}
+
+function limparVazio(canvasId) {
+  const canvas = porId(canvasId);
+  if (!canvas) return;
+  canvas.hidden = false;
+  canvas.removeAttribute('aria-hidden');
+  const vazio = canvas.parentElement.querySelector('.grafico-vazio');
+  if (vazio) vazio.remove();
+}
+
+function prepararGraficos() {
+  for (const id of IDS_GRAFICOS) limparVazio(id);
+}
+
+function periodoGrafico() {
+  return `${estado.anoInicio || '—'}–${estado.anoFim || '—'}`;
 }
 
 function registrarAvisos(itens) {
@@ -415,7 +491,10 @@ function opcoesComuns(xTitulo, opcoes = {}) {
         ticks: { maxRotation: 45, minRotation: 0, autoSkip: true, maxTicksLimit: 18 },
       },
       y: {
-        title: { display: true, text: 'Nota de corte' },
+        title: {
+          display: true,
+          text: Object.prototype.hasOwnProperty.call(opcoes, 'yTitulo') ? opcoes.yTitulo : 'Nota de corte',
+        },
         grid: { color: 'rgba(10, 40, 30, .07)' },
       },
     },
@@ -576,7 +655,8 @@ const pluginViolinos = {
 function montarSeries() {
   const seletor = porId('serie');
   seletor.innerHTML = '';
-  for (const serie of estado.series) {
+  const series = estado.series.slice().sort((a, b) => rotuloSerie(a).localeCompare(rotuloSerie(b), 'pt-BR'));
+  for (const serie of series) {
     const opcao = document.createElement('option');
     opcao.value = serie.id;
     opcao.textContent = rotuloSerie(serie);
@@ -584,21 +664,85 @@ function montarSeries() {
   }
 }
 
-function montarCursos() {
-  const cursos = [...new Set(estado.series.map((serie) => serie.curso))]
-    .sort((a, b) => a.localeCompare(b, 'pt-BR'));
-  const seletor = porId('curso');
-  seletor.innerHTML = '';
-  const todas = document.createElement('option');
-  todas.value = '';
-  todas.textContent = 'Todos os cursos';
-  seletor.appendChild(todas);
-  for (const curso of cursos) {
-    const opcao = document.createElement('option');
-    opcao.value = curso;
-    opcao.textContent = curso;
-    seletor.appendChild(opcao);
+function cursosDisponiveis() {
+  return Array.isArray(estado.dominios.cursos) ? estado.dominios.cursos : [];
+}
+
+function aplicarBuscaCursos(valor) {
+  const termo = String(valor || '').trim().toLocaleLowerCase('pt-BR');
+  const area = porId('opcoes-cursos');
+  const itens = area.querySelectorAll('.filtro-opcao');
+  for (const opcao of itens) {
+    opcao.hidden = !opcao.textContent.toLocaleLowerCase('pt-BR').includes(termo);
   }
+  let aviso = area.querySelector('.filtro-busca-vazio');
+  if (![...itens].some((opcao) => !opcao.hidden)) {
+    if (!aviso) {
+      aviso = document.createElement('p');
+      aviso.className = 'filtro-busca-vazio';
+      aviso.setAttribute('role', 'status');
+      area.appendChild(aviso);
+    }
+    aviso.textContent = `Nenhum curso encontrado para “${String(valor || '').trim()}”.`;
+  } else if (aviso) {
+    aviso.remove();
+  }
+}
+
+function atualizarFiltroCursos() {
+  const cursos = cursosDisponiveis();
+  const selecionados = estado.cursos.modo === 'custom' ? estado.cursos.valores : cursos;
+  const contagens = FiltrosAnalise.contagens(estado, estado.series);
+  for (const opcao of porId('opcoes-cursos').querySelectorAll('.filtro-opcao')) {
+    const caixa = opcao.querySelector('input');
+    const curso = caixa.value;
+    const quantidade = contagens.get(curso) || 0;
+    const marcada = selecionados.includes(curso);
+    caixa.checked = marcada;
+    caixa.disabled = quantidade === 0 && !marcada;
+    opcao.classList.toggle('selecionada', marcada);
+    opcao.classList.toggle('sem-resultados', caixa.disabled);
+    opcao.querySelector('[data-contagem]').textContent = String(quantidade);
+  }
+  const todos = estado.cursos.modo === 'todos';
+  const botaoTodos = porId('todos-cursos');
+  botaoTodos.setAttribute('aria-pressed', String(todos));
+  const botaoLimpar = porId('limpar-cursos');
+  botaoLimpar.disabled = todos;
+  botaoLimpar.setAttribute('aria-disabled', String(todos));
+  const resumo = porId('resumo-cursos');
+  resumo.replaceChildren();
+  for (const item of FiltrosAnalise.resumoCursos(estado.cursos)) {
+    const chip = document.createElement('span');
+    chip.className = 'chip-resumo';
+    chip.textContent = item;
+    resumo.appendChild(chip);
+  }
+  porId('resumo-filtros-analise').textContent = todos
+    ? `${cursos.length} curso(s) disponíveis · todos selecionados.`
+    : `${estado.cursos.valores.length} curso(s) selecionado(s).`;
+}
+
+function montarFiltroCursos() {
+  const area = porId('opcoes-cursos');
+  area.replaceChildren();
+  for (const curso of cursosDisponiveis()) {
+    const rotulo = document.createElement('label');
+    rotulo.className = 'filtro-opcao';
+    const caixa = document.createElement('input');
+    caixa.type = 'checkbox';
+    caixa.value = curso;
+    const texto = document.createElement('span');
+    texto.className = 'filtro-opcao-texto';
+    texto.textContent = curso;
+    const contagem = document.createElement('span');
+    contagem.className = 'filtro-contagem';
+    contagem.dataset.contagem = '';
+    rotulo.append(caixa, texto, contagem);
+    area.appendChild(rotulo);
+  }
+  atualizarFiltroCursos();
+  aplicarBuscaCursos(porId('busca-cursos').value);
 }
 
 function montarAnos() {
@@ -642,69 +786,40 @@ function atualizarFrequencia() {
 }
 
 function sincronizarUrl() {
-  const parametros = new URLSearchParams();
-  const primeiro = estado.series[0];
-  if (primeiro && estado.serieId !== primeiro.id) parametros.set('serie', estado.serieId);
-  if (estado.frequencia !== 'anual') parametros.set('frequencia', estado.frequencia);
-  if (estado.modeloIndex !== 0) parametros.set('modelo', String(estado.modeloIndex));
-  if (estado.vista !== 'ano') parametros.set('vista', estado.vista);
-  if (estado.curso) parametros.set('curso', estado.curso);
-  if (estado.anoInicio !== estado.anos[0]) parametros.set('inicio', estado.anoInicio);
-  if (estado.anoFim !== estado.anos[estado.anos.length - 1]) parametros.set('fim', estado.anoFim);
-  if (estado.metodo !== 'pearson') parametros.set('metodo', estado.metodo);
-  if (estado.minimo !== 10) parametros.set('minimo', String(estado.minimo));
-  if (estado.quantidade !== 12) parametros.set('quantidade', String(estado.quantidade));
-  if (estado.busca) parametros.set('busca', estado.busca);
+  const primeira = estado.series[0];
+  const consulta = FiltrosAnalise.paraQueryString(estado, estado.dominios, primeira ? primeira.id : '');
   try {
-    const sufixo = parametros.size ? `?${parametros.toString()}` : '';
-    history.replaceState(null, '', `${location.pathname}${sufixo}${location.hash}`);
+    const sufixo = consulta ? `?${consulta}` : '';
+    const destino = `${location.pathname}${sufixo}${location.hash}`;
+    if (`${location.pathname}${location.search}${location.hash}` !== destino) {
+      history.replaceState(null, '', destino);
+    }
   } catch (erro) {
     return;
   }
 }
 
 function aplicarQueryString() {
-  const parametros = new URLSearchParams(location.search);
-  const primeiro = estado.series[0];
-  const serie = parametros.get('serie');
-  if (serie && estado.series.some((item) => item.id === serie)) estado.serieId = serie;
-  else estado.serieId = primeiro ? primeiro.id : '';
-  if (parametros.get('frequencia') === 'semestral') estado.frequencia = 'semestral';
+  const primeira = estado.series[0];
+  estado.dominios = FiltrosAnalise.dominios(estado.series);
+  Object.assign(estado, FiltrosAnalise.deQueryString(location.search, estado.dominios, primeira ? primeira.id : ''));
+  estado.avisosUrl = FiltrosAnalise.parametrosInvalidos(location.search, estado.dominios);
   atualizarFrequencia();
-  const modelo = Number(parametros.get('modelo'));
-  estado.modeloIndex = Number.isInteger(modelo) && modelo >= 0 ? modelo : 0;
-  if (['ano', 'modalidade'].includes(parametros.get('vista'))) estado.vista = parametros.get('vista');
-  const curso = parametros.get('curso');
-  if (curso && estado.series.some((item) => item.curso === curso)) estado.curso = curso;
-  const inicio = parametros.get('inicio');
-  const fim = parametros.get('fim');
-  estado.anoInicio = estado.anos.includes(inicio) ? inicio : estado.anos[0];
-  estado.anoFim = estado.anos.includes(fim) ? fim : estado.anos[estado.anos.length - 1];
-  if (Number(estado.anoInicio) > Number(estado.anoFim)) {
-    estado.anoInicio = estado.anos[0];
-    estado.anoFim = estado.anos[estado.anos.length - 1];
-  }
-  if (parametros.get('metodo') === 'spearman') estado.metodo = 'spearman';
-  if (['10', '12', '15'].includes(parametros.get('minimo'))) estado.minimo = Number(parametros.get('minimo'));
-  if (['8', '12', '16', '20'].includes(parametros.get('quantidade'))) estado.quantidade = Number(parametros.get('quantidade'));
-  estado.busca = parametros.get('busca') || '';
-
-  porId('serie').value = estado.serieId;
-  porId('frequencia').value = estado.frequencia;
-  porId('vista').value = estado.vista;
-  porId('curso').value = estado.curso;
-  porId('ano-inicio').value = estado.anoInicio;
-  porId('ano-fim').value = estado.anoFim;
-  porId('metodo').value = estado.metodo;
-  porId('minimo').value = String(estado.minimo);
-  porId('quantidade').value = String(estado.quantidade);
-  porId('busca-correlacao').value = estado.busca;
+  aplicarValoresControles();
   montarModelos();
 }
 
 function registrarAvisosRender() {
   const serie = serieAtual();
   const itens = [...(estado.modelos ? estado.modelos.avisos : [])];
+  if (estado.avisosUrl.length) {
+    const primeiros = estado.avisosUrl.slice(0, 3).join(', ');
+    const restantes = estado.avisosUrl.length - 3;
+    itens.push({
+      texto: `Parâmetros da URL ignorados: ${primeiros}${restantes > 0 ? ` e +${restantes}` : ''}.`,
+      nivel: 'atencao',
+    });
+  }
   if (serie) itens.push(...serie.avisos);
   if (estado.frequencia === 'semestral') {
     itens.push({
@@ -744,7 +859,11 @@ function renderKpis() {
 function desenharAjuste() {
   const modelo = modeloAtual();
   const detalhes = detalheAtual();
-  if (!modelo || !detalhes || typeof Chart === 'undefined') return;
+  if (!modelo || !detalhes) {
+    mostrarVazio('grafico-ajuste', 'Sem modelo ajustado para esta série e frequência.', 'ajuste-contexto');
+    return;
+  }
+  if (typeof Chart === 'undefined') return;
   const previsao = detalhes.previsao || { media: [], li95: [], ls95: [] };
   const rotulos = [...modelo.periodos, ...previsao.periodos].map(String);
   const observados = Array(rotulos.length).fill(null);
@@ -774,11 +893,16 @@ function desenharAjuste() {
   grafico.$ic = { inicio, li: previsao.li95 || [], ls: previsao.ls95 || [] };
   estado.graficos.ajuste = grafico;
   porId('ajuste-contexto').textContent = `${formatarOrdem(detalhes)} · ic95% tracejado em vermelho · previsão de ${previsao.media.length} período(s).`;
+  definirAriaGrafico('grafico-ajuste', `${rotuloSerie(serieAtual())} · observado, ajuste e previsão · ${periodoGrafico()}`);
 }
 
 function desenharCorrelograma(valores, canvasId, contextoId, titulo) {
   if (typeof Chart === 'undefined') return;
   const dados = E.depurados(valores);
+  if (dados.length < 2) {
+    mostrarVazio(canvasId, 'Sem observações suficientes para calcular ACF/PACF.', contextoId);
+    return;
+  }
   const limite = Math.min(10, Math.max(1, dados.length - 1));
   const funcao = E.acf;
   const funcaoParcial = E.pacf;
@@ -794,6 +918,7 @@ function desenharCorrelograma(valores, canvasId, contextoId, titulo) {
       ],
     },
     options: opcoesComuns('Defasagem', {
+      yTitulo: 'Autocorrelação',
       tooltip: { callbacks: { label: (item) => `${item.dataset.label}: ${numero(item.parsed.y)}` } },
     }),
     plugins: [pluginBandas],
@@ -803,11 +928,16 @@ function desenharCorrelograma(valores, canvasId, contextoId, titulo) {
   if (contextoId) {
     porId(contextoId).textContent = `${titulo} · n=${dados.length} · banda 95% ±${numero(banda)}.`;
   }
+  definirAriaGrafico(canvasId, `${titulo} · ${rotuloSerie(serieAtual())} · ${periodoGrafico()}`);
 }
 
 function desenharDecomposicao() {
   const modelo = modeloAtual();
-  if (!modelo || typeof Chart === 'undefined') return;
+  if (!modelo) {
+    mostrarVazio('grafico-decomposicao', 'Sem modelo para decompor nesta frequência.', 'decomposicao-contexto');
+    return;
+  }
+  if (typeof Chart === 'undefined') return;
   const partes = modelo.decomposicao || { tendencia: [], sazonal: [] };
   const grafico = new Chart(porId('grafico-decomposicao'), {
     type: 'line',
@@ -826,12 +956,24 @@ function desenharDecomposicao() {
   porId('decomposicao-contexto').textContent = amplitude.length
     ? `Componente sazonal máximo: ${numero(Math.max(...amplitude))} ponto(s).`
     : 'Sem componente sazonal estimado.';
+  definirAriaGrafico('grafico-decomposicao', `Tendência e sazonalidade · ${rotuloSerie(serieAtual())} · ${periodoGrafico()}`);
 }
 
 function desenharResiduos() {
   const detalhes = detalheAtual();
-  if (!detalhes || typeof Chart === 'undefined') return;
+  const ids = ['grafico-residuos-hist', 'grafico-residuos-qq', 'grafico-residuos-acf'];
+  if (!detalhes) {
+    for (const id of ids) mostrarVazio(id, 'Selecione um modelo para visualizar os resíduos.');
+    porId('residuos-contexto').textContent = '—';
+    return;
+  }
   const residuos = E.depurados(detalhes.residuos);
+  if (!residuos.length) {
+    for (const id of ids) mostrarVazio(id, 'Resíduos indisponíveis para este modelo.');
+    porId('residuos-contexto').textContent = 'Resíduos indisponíveis.';
+    return;
+  }
+  if (typeof Chart === 'undefined') return;
   const distribuicao = E.histograma(residuos, 12);
   const hist = new Chart(porId('grafico-residuos-hist'), {
     type: 'bar',
@@ -839,9 +981,10 @@ function desenharResiduos() {
       labels: distribuicao.limites.map((limite) => numero(limite.centro)),
       datasets: [{ label: 'Resíduos', data: distribuicao.contagens, backgroundColor: 'rgba(123, 59, 143, .6)', borderRadius: 3 }],
     },
-    options: opcoesComuns('Resíduo', { legend: false }),
+    options: opcoesComuns('Resíduo', { legend: false, yTitulo: 'Frequência' }),
   });
   estado.graficos.histResiduos = hist;
+  definirAriaGrafico('grafico-residuos-hist', `Histograma dos resíduos · ${formatarOrdem(detalhes)} · ${periodoGrafico()}`);
   porId('residuos-contexto').textContent = `Média ${numero(E.media(residuos))} · desvio ${numero(E.desvioPadrao(residuos))}.`;
 
   const ordenados = residuos.slice().sort((a, b) => a - b);
@@ -851,28 +994,32 @@ function desenharResiduos() {
     x: E.normalQuantil((indice + 0.5) / ordenados.length),
     y: valor,
   })).filter((ponto) => ponto.x !== null);
-  if (!pontos.length) return;
-  const minimoX = Math.min(...pontos.map((ponto) => ponto.x));
-  const maximoX = Math.max(...pontos.map((ponto) => ponto.x));
-  const qq = new Chart(porId('grafico-residuos-qq'), {
-    type: 'scatter',
-    data: {
-      datasets: [
-        { label: 'Resíduos', data: pontos, backgroundColor: 'rgba(123, 59, 143, .7)', pointRadius: 3 },
-        {
-          label: 'Normal teórica',
-          data: [{ x: minimoX, y: centro + desvio * minimoX }, { x: maximoX, y: centro + desvio * maximoX }],
-          type: 'line',
-          borderColor: '#b03a5b',
-          borderDash: [5, 4],
-          pointRadius: 0,
-          fill: false,
-        },
-      ],
-    },
-    options: opcoesComuns('Quantil normal teórico'),
-  });
-  estado.graficos.qq = qq;
+  if (!pontos.length) {
+    mostrarVazio('grafico-residuos-qq', 'Quantis normais indisponíveis para estes resíduos.');
+  } else {
+    const minimoX = Math.min(...pontos.map((ponto) => ponto.x));
+    const maximoX = Math.max(...pontos.map((ponto) => ponto.x));
+    const qq = new Chart(porId('grafico-residuos-qq'), {
+      type: 'scatter',
+      data: {
+        datasets: [
+          { label: 'Resíduos', data: pontos, backgroundColor: 'rgba(123, 59, 143, .7)', pointRadius: 3 },
+          {
+            label: 'Normal teórica',
+            data: [{ x: minimoX, y: centro + desvio * minimoX }, { x: maximoX, y: centro + desvio * maximoX }],
+            type: 'line',
+            borderColor: '#b03a5b',
+            borderDash: [5, 4],
+            pointRadius: 0,
+            fill: false,
+          },
+        ],
+      },
+      options: opcoesComuns('Quantil normal teórico', { yTitulo: 'Resíduo' }),
+    });
+    estado.graficos.qq = qq;
+    definirAriaGrafico('grafico-residuos-qq', `QQ-plot dos resíduos · ${formatarOrdem(detalhes)} · ${periodoGrafico()}`);
+  }
   desenharCorrelograma(residuos, 'grafico-residuos-acf', null, 'ACF dos resíduos');
 }
 
@@ -883,7 +1030,7 @@ function gruposDistribuicao() {
   const selecionados = estado.registros.filter((registro) => {
     const ano = Number(registro.ano);
     if (ano < inicio || ano > fim) return false;
-    if (estado.curso && registro.curso !== estado.curso) return false;
+    if (!FiltrosAnalise.valorOk(estado.cursos, registro.curso)) return false;
     const nota = Number(registro[campo]);
     return Number.isFinite(nota);
   });
@@ -905,7 +1052,10 @@ function desenharBoxplot() {
   const caixas = grupos
     .map((grupo) => ({ rotulo: grupo.rotulo, ...E.caixaQuartis(grupo.valores) }))
     .filter((caixa) => caixa.q1 !== undefined && caixa.q1 !== null);
-  if (!caixas.length) return;
+  if (!caixas.length) {
+    mostrarVazio('grafico-boxplot', 'Sem notas válidas para o recorte selecionado.', 'boxplot-contexto');
+    return;
+  }
   const todos = caixas.flatMap((caixa) => [caixa.minimo, caixa.maximo, ...caixa.outliers]);
   const minimo = Math.min(...todos);
   const maximo = Math.max(...todos);
@@ -948,6 +1098,7 @@ function desenharBoxplot() {
   grafico.$caixas = caixas;
   estado.graficos.boxplot = grafico;
   porId('boxplot-contexto').textContent = `${caixas.length} grupo(s) · linha = mediana · ponto vermelho = média · pontos pequenos = outliers.`;
+  definirAriaGrafico('grafico-boxplot', `Boxplot das notas por ${estado.vista === 'ano' ? 'ano' : 'modalidade'} · ${periodoGrafico()}`);
 }
 
 function desenharViolino() {
@@ -956,7 +1107,10 @@ function desenharViolino() {
   const violinos = grupos
     .map((grupo) => ({ rotulo: grupo.rotulo, valores: grupo.valores, densidade: E.kde(grupo.valores, 48) }))
     .filter((grupo) => grupo.densidade.length > 1);
-  if (!violinos.length) return;
+  if (!violinos.length) {
+    mostrarVazio('grafico-violino', 'Sem distribuições com densidade para o recorte selecionado.', 'violino-contexto');
+    return;
+  }
   const todos = violinos.flatMap((grupo) => grupo.valores);
   const minimo = Math.min(...todos);
   const maximo = Math.max(...todos);
@@ -992,6 +1146,7 @@ function desenharViolino() {
   grafico.$violinos = violinos;
   estado.graficos.violino = grafico;
   porId('violino-contexto').textContent = `${violinos.length} distribuição(ões) com densidade KDE e pontos jitter determinísticos.`;
+  definirAriaGrafico('grafico-violino', `Violino e raincloud por ${estado.vista === 'ano' ? 'ano' : 'modalidade'} · ${periodoGrafico()}`);
 }
 
 function corRelacao(valor) {
@@ -1009,7 +1164,7 @@ function corRelacao(valor) {
 
 function selecionarSeriesCorrelacao() {
   const termo = estado.busca.trim().toLocaleLowerCase('pt-BR');
-  return estado.series
+  return FiltrosAnalise.filtrarSeries(estado, estado.series)
     .filter((serie) => {
       if (!termo) return true;
       return rotuloSerie(serie).toLocaleLowerCase('pt-BR').includes(termo);
@@ -1033,6 +1188,24 @@ function desenharCalor() {
   const selecionadas = selecionarSeriesCorrelacao();
   const alinhadas = alinharSeries(selecionadas);
   const matriz = E.correlacionarSeries(alinhadas, { metodo: estado.metodo, minimo: estado.minimo });
+  if (!alinhadas.length || !matriz.pares.length) {
+    const area = porId('calor-matrix');
+    area.innerHTML = '';
+    const vazio = document.createElement('p');
+    vazio.className = 'grafico-vazio calor-vazio';
+    vazio.setAttribute('role', 'status');
+    vazio.textContent = 'Sem pares com overlap mínimo para o recorte e o critério selecionados.';
+    area.appendChild(vazio);
+    porId('calor-contexto').textContent =
+      `${estado.metodo === 'spearman' ? 'Spearman' : 'Pearson'} · ${alinhadas.length} série(s) · mínimo ${estado.minimo} ano(s) em comum · nenhum par calculado.`;
+    const lista = porId('calor-pares');
+    lista.innerHTML = '';
+    const paragrafo = document.createElement('p');
+    paragrafo.className = 'nota-rodape';
+    paragrafo.textContent = 'Nenhuma correlação atinge o overlap mínimo. Aumente o período ou reduza o mínimo.';
+    lista.appendChild(paragrafo);
+    return;
+  }
   const tabela = document.createElement('table');
   tabela.className = 'calor-tabela';
   const cabecalho = document.createElement('thead');
@@ -1063,6 +1236,7 @@ function desenharCalor() {
         celula.classList.add('vazio');
         celula.textContent = '—';
         celula.title = 'Dados insuficientes';
+        celula.setAttribute('aria-label', `${matriz.rotulos[indiceLinha]} × ${matriz.rotulos[indiceColuna]} · dados insuficientes`);
       } else {
         const cor = corRelacao(resultado.r);
         celula.style.background = cor.fundo;
@@ -1097,18 +1271,36 @@ function desenharCalor() {
   lista.append(paragrafo, itens);
 }
 
+function mesmoModelo(um, outro) {
+  if (!um || !outro) return false;
+  return JSON.stringify({
+    ordem: um.ordem,
+    sazonal: um.sazonal,
+    aicc: um.aicc,
+  }) === JSON.stringify({
+    ordem: outro.ordem,
+    sazonal: outro.sazonal,
+    aicc: outro.aicc,
+  });
+}
+
 function renderTabelaModelos() {
   const modelo = modeloAtual();
   const corpo = porId('tabela-modelos-corpo');
   corpo.innerHTML = '';
   if (!modelo) return;
   const selecionado = detalheAtual();
-  const melhor = modelo.selecionado;
-  const indiceMelhor = modelo.melhores.indexOf(melhor);
-  porId('tabela-modelos-resumo').textContent = `${modelo.quantidade_candidatos} ordens testadas; destaque = menor AICc.`;
+  const indiceMelhor = E.indiceMelhorAicc(modelo.melhores);
+  const resumo = indiceMelhor >= 0
+    ? `${modelo.quantidade_candidatos} ordens testadas; verde = menor AICc; borda = modelo selecionado.`
+    : `${modelo.quantidade_candidatos} ordens testadas; AICc indisponível nesta série.`;
+  porId('tabela-modelos-resumo').textContent = resumo;
   modelo.melhores.forEach((detalhes, indice) => {
     const linha = document.createElement('tr');
-    if (detalhes === selecionado) linha.className = 'linha-selecionada';
+    const classes = [];
+    if (indice === indiceMelhor) classes.push('linha-melhor-aicc');
+    if (mesmoModelo(detalhes, selecionado)) classes.push('linha-selecionada');
+    if (classes.length) linha.className = classes.join(' ');
     const valores = [
       formatarOrdem(detalhes),
       detalhes.sazonal.slice(0, 3).some(Boolean) ? `m=${detalhes.sazonal[3]}` : '—',
@@ -1124,27 +1316,33 @@ function renderTabelaModelos() {
       if (posicao >= 2) celula.className = 'numero';
       linha.appendChild(celula);
     });
-    if (indice === indiceMelhor) linha.title = 'Melhor modelo por AICc';
+    if (indice === indiceMelhor) linha.title = 'Menor AICc entre os candidatos';
     corpo.appendChild(linha);
   });
 }
 
 function render() {
   if (!estado.carregado) return;
+  atualizarFiltroCursos();
   sincronizarUrl();
   registrarAvisosRender();
   renderKpis();
   desenharCalor();
   renderTabelaModelos();
   destruirGraficos();
-  if (typeof Chart === 'undefined') return;
+  prepararGraficos();
+  if (typeof Chart === 'undefined') {
+    const mensagem = 'Chart.js indisponível: os dados seguem acessíveis na tabela e nos indicadores.';
+    for (const id of IDS_GRAFICOS) mostrarVazio(id, mensagem, CONTEXTOS_GRAFICOS[id]);
+    return;
+  }
   desenharAjuste();
   const modelo = modeloAtual();
-  if (!modelo) return;
-  desenharCorrelograma(modelo.valores, 'grafico-acf', 'acf-contexto', 'ACF/PACF da série');
-  desenharDecomposicao();
-  const detalhes = detalheAtual();
-  if (detalhes) desenharResiduos();
+  if (modelo) {
+    desenharCorrelograma(modelo.valores, 'grafico-acf', 'acf-contexto', 'ACF/PACF da série');
+    desenharDecomposicao();
+  }
+  desenharResiduos();
   desenharBoxplot();
   desenharViolino();
 }
@@ -1158,7 +1356,7 @@ function download(nome, conteudo, tipo) {
   document.body.appendChild(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
 function exportarSerie() {
@@ -1214,34 +1412,61 @@ function instalEventos() {
   porId('vista').addEventListener('change', (evento) => {
     estado.vista = evento.target.value;
     render();
+    anunciar(estado.vista === 'ano' ? 'Distribuições agrupadas por ano.' : 'Distribuições agrupadas por modalidade.');
   });
-  porId('curso').addEventListener('change', (evento) => {
-    estado.curso = evento.target.value;
+  porId('todos-cursos').addEventListener('click', () => {
+    estado.cursos = { modo: 'todos', valores: [] };
     render();
+    anunciar('Todos os cursos selecionados.');
+  });
+  porId('opcoes-cursos').addEventListener('change', (evento) => {
+    const caixa = evento.target.closest('input[type="checkbox"]');
+    if (!caixa) return;
+    estado.cursos = FiltrosAnalise.alternarCurso(estado.cursos, caixa.value, cursosDisponiveis(), caixa.checked);
+    render();
+    anunciar(estado.cursos.modo === 'todos'
+      ? 'Todos os cursos selecionados.'
+      : `${estado.cursos.valores.length} curso(s) selecionado(s).`);
+  });
+  porId('busca-cursos').addEventListener('input', (evento) => {
+    aplicarBuscaCursos(evento.target.value);
+  });
+  porId('limpar-cursos').addEventListener('click', () => {
+    estado.cursos = { modo: 'todos', valores: [] };
+    porId('busca-cursos').value = '';
+    aplicarBuscaCursos('');
+    render();
+    porId('filtro-cursos').querySelector('summary').focus();
+    anunciar('Filtros de curso limpos.');
   });
   porId('ano-inicio').addEventListener('change', (evento) => {
     estado.anoInicio = evento.target.value;
     if (Number(estado.anoInicio) > Number(estado.anoFim)) estado.anoFim = estado.anoInicio;
     porId('ano-fim').value = estado.anoFim;
     render();
+    anunciar(`Período inicial alterado para ${estado.anoInicio}.`);
   });
   porId('ano-fim').addEventListener('change', (evento) => {
     estado.anoFim = evento.target.value;
     if (Number(estado.anoFim) < Number(estado.anoInicio)) estado.anoInicio = estado.anoFim;
     porId('ano-inicio').value = estado.anoInicio;
     render();
+    anunciar(`Período final alterado para ${estado.anoFim}.`);
   });
   porId('metodo').addEventListener('change', (evento) => {
     estado.metodo = evento.target.value;
     render();
+    anunciar(estado.metodo === 'spearman' ? 'Correlação de Spearman selecionada.' : 'Correlação de Pearson selecionada.');
   });
   porId('minimo').addEventListener('change', (evento) => {
     estado.minimo = Number(evento.target.value);
     render();
+    anunciar(`Overlap mínimo ajustado para ${estado.minimo} anos.`);
   });
   porId('quantidade').addEventListener('change', (evento) => {
     estado.quantidade = Number(evento.target.value);
     render();
+    anunciar(`Matriz limitada a ${estado.quantidade} séries.`);
   });
   let temporizador = null;
   porId('busca-correlacao').addEventListener('input', (evento) => {
@@ -1250,6 +1475,8 @@ function instalEventos() {
     temporizador = setTimeout(() => {
       desenharCalor();
       sincronizarUrl();
+      const encontradas = selecionarSeriesCorrelacao().length;
+      anunciar(encontradas ? `${encontradas} série(s) encontrada(s) na busca.` : 'Nenhuma série corresponde à busca.');
     }, 150);
   });
   porId('resetar').addEventListener('click', () => {
@@ -1257,7 +1484,7 @@ function instalEventos() {
     estado.frequencia = 'anual';
     estado.modeloIndex = 0;
     estado.vista = 'ano';
-    estado.curso = '';
+    estado.cursos = { modo: 'todos', valores: [] };
     estado.anoInicio = estado.anos[0];
     estado.anoFim = estado.anos[estado.anos.length - 1];
     estado.metodo = 'pearson';
@@ -1278,7 +1505,9 @@ function aplicarValoresControles() {
   porId('serie').value = estado.serieId;
   porId('frequencia').value = estado.frequencia;
   porId('vista').value = estado.vista;
-  porId('curso').value = estado.curso;
+  porId('busca-cursos').value = '';
+  aplicarBuscaCursos('');
+  atualizarFiltroCursos();
   porId('ano-inicio').value = estado.anoInicio;
   porId('ano-fim').value = estado.anoFim;
   porId('metodo').value = estado.metodo;
@@ -1287,19 +1516,30 @@ function aplicarValoresControles() {
   porId('busca-correlacao').value = estado.busca;
 }
 
+function definirControles(desabilitados) {
+  for (const id of IDS_CONTROLES) {
+    const controle = porId(id);
+    if (controle) controle.disabled = desabilitados;
+  }
+}
+
 function definirCarregando(ativo) {
-  porId('conteudo').dataset.estado = ativo ? 'carregando' : 'pronto';
+  const conteudo = porId('conteudo');
+  conteudo.dataset.estado = ativo ? 'carregando' : 'pronto';
+  conteudo.setAttribute('aria-busy', ativo ? 'true' : 'false');
   porId('carregando').hidden = !ativo;
+  definirControles(ativo);
 }
 
 function instalarBasicos() {
   if (eventosBasicosInstalados) return;
   eventosBasicosInstalados = true;
-  porId('tentar-novamente').addEventListener('click', () => location.reload());
+  porId('tentar-novamente').addEventListener('click', () => carregar());
 }
 
 function mostrarErro(erro) {
   definirCarregando(false);
+  definirControles(true);
   porId('conteudo').dataset.estado = 'erro';
   porId('erro').hidden = false;
   const mensagem = erro && erro.message ? erro.message : String(erro);
@@ -1307,13 +1547,14 @@ function mostrarErro(erro) {
     ? 'Sirva o repositório por HTTP (python -m http.server 8000) e gere data/analise_avancada.json com python -m analise.modelos.'
     : 'Recarregue a página; se persistir, verifique o console do navegador.';
   porId('erro-mensagem').textContent = `${mensagem}. ${detalhe}`;
+  porId('tentar-novamente').focus();
   anunciar('Falha ao carregar a análise avançada.');
 }
 
 async function buscarJson(caminho) {
   let resposta;
   try {
-    resposta = await fetch(`${caminho}?t=${Date.now()}`, { cache: 'no-store' });
+    resposta = await fetch(caminho, { cache: 'no-cache' });
   } catch (erro) {
     throw new Error(`Falha de rede ao ler ${caminho}: ${erro.message}`);
   }
@@ -1327,6 +1568,7 @@ async function buscarJson(caminho) {
 
 async function carregar() {
   instalarBasicos();
+  estado.carregado = false;
   definirCarregando(true);
   porId('erro').hidden = true;
   try {
@@ -1336,12 +1578,14 @@ async function carregar() {
     }
     estado.modelos = modelos;
     estado.registros = Array.isArray(base.registros) ? base.registros : [];
-    estado.series = modelos.series;
-    estado.anos = [...new Set(estado.series.flatMap((serie) => serie.anos))].sort((a, b) => Number(a) - Number(b));
+    estado.series = modelos.series.slice().sort((a, b) => rotuloSerie(a).localeCompare(rotuloSerie(b), 'pt-BR'));
+    estado.dominios = FiltrosAnalise.dominios(estado.series);
+    estado.anos = estado.dominios.anos.slice();
     montarSeries();
-    montarCursos();
+    montarFiltroCursos();
     montarAnos();
     aplicarQueryString();
+    porId('ano-rodape').textContent = String(new Date().getFullYear());
     porId('atualizado-em').textContent = `Base atualizada em ${modelos.gerado_em || base.atualizado_em || '—'} · modelos ${modelos.schema_version}`;
     instalEventos();
     estado.carregado = true;

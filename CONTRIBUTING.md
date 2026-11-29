@@ -41,14 +41,16 @@ python -m analise.modelos
 
 ```bash
 python -m pytest -q
-node --test tests/test_filtros.js
-node --test tests/test_estatistica.js
+node --test tests/test_analise_filtros.js tests/test_filtros.js tests/test_estatistica.js
 node --check assets/app.js
 node --check assets/filtros.js
+node --check assets/filtros-analise.js
 node --check assets/analise.js
 node --check assets/estatistica.js
 git diff --check
 ```
+
+Os mesmos comandos rodam no workflow `.github/workflows/tests.yml` em pushes, pull requests e execuções manuais.
 
 Para conferir as páginas localmente, use HTTP porque os dados são carregados com `fetch`:
 
@@ -57,12 +59,15 @@ python -m http.server 8000
 # abra http://localhost:8000/ e http://localhost:8000/analise.html
 ```
 
+Para checks automatizados de UI com Playwright, instale o navegador em diretório temporário, fora do repositório, para não criar `package.json` no projeto. Os checks cobrem filtros de curso, URL, estados vazios e geometria/contraste do rodapé; a confirmação visual final continua pendente e deve ser registrada em `TODO.md`.
+
 ## Convenções de código
 
 - Frontend sem framework: HTML semântico, CSS com os tokens de `assets/style.css`, JavaScript vanilla e módulos UMD para helpers puros.
-- Helpers testáveis no Node devem expor `module.exports` e também uma variável global no navegador, como `assets/filtros.js` e `assets/estatistica.js`.
+- Helpers testáveis no Node devem expor `module.exports` e também uma variável global no navegador, como `assets/filtros.js`, `assets/filtros-analise.js` e `assets/estatistica.js`.
 - Gráficos usam Chart.js 4.4.1; quando uma biblioteca não estiver disponível, a tabela e os indicadores devem continuar funcionando.
-- A análise avançada separa responsabilidades: `analise/modelos.py` pré-computa modelos estatísticos; `assets/analise.js` lida com estado, renderização e contém os helpers puros usados na página; `assets/estatistica.js` mantém a mesma implementação como fonte testável no Node.
+- A análise avançada separa responsabilidades: `analise/modelos.py` pré-computa modelos estatísticos; `assets/analise.js` lida com estado, renderização e contém os helpers puros usados na página; `assets/estatistica.js` mantém a mesma implementação como fonte testável no Node; `assets/filtros-analise.js` cuida de cursos, contadores e querystring.
+- O rodapé das páginas segue o padrão do Linktree Cavalcante e reaproveita o `.container` do site, com `flex-wrap` para acomodar qualquer viewport; a assinatura em `assets/images/assinatura-lucas.png` é invertida via CSS para o tema claro.
 - Respeite as ressalvas de cotas, turnos e fontes descritas em `docs/COTAS_SISU.md` e `docs/DIVERGENCIAS_E_DUVIDAS.md`. Em caso de dúvida, o edital vigente prevalece.
 
 ## Commits e changelog

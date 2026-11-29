@@ -91,6 +91,16 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Base atual: **9.471 registros, 87 cursos, 7 campi, 27 colunas, `schema_version = 2.3`**
 - [x] Fontes: 3.720 XLSX MEC + 5.751 PDF UFC; 2011–2025; 17 edições; semestres 1:9408/2:63
 - [x] Formações: Bacharelado 7208, Licenciatura 2085, Tecnólogo 122, ABI 18, Não informado 38 (histórico 2011–2013)
-- [x] Validações locais: `python -m pytest -q` (20/20), `node --check assets/app.js`, `node --check assets/analise.js`, `node --test tests/test_filtros.js` (9/9), `node --test tests/test_estatistica.js` (9/9), `git diff --check`
-- [x] Docs/changelog/readme/todo/skill atualizados para refletir a base real
+- [x] Validações locais: `python -m pytest -q` (20/20), `node --test tests/test_analise_filtros.js tests/test_filtros.js tests/test_estatistica.js` (27/27), `node --check` nos cinco arquivos JavaScript, `git diff --check`
+- [x] CI com `.github/workflows/tests.yml` cobrindo pytest, Node, sintaxe JavaScript e diff
+- [x] Filtro de cursos da análise avançada com multisseleção, busca, contadores, chips e URL compartilhável
+- [ ] Rodapé padrão do Linktree Cavalcante nas duas páginas: assinatura invertida e alinhamento ao `.container` do site aplicados, aguardando confirmação visual
+- [x] Docs/changelog/readme/todo/skill atualizados para refletir a base real e as melhorias de UI
 - [ ] Revisar 38 `Não informado` históricos com fonte confiável antes de release/tag
+
+## Melhorias pendentes da análise avançada
+
+- [ ] Confirmar visualmente o rodapé corrigido nas duas páginas, em desktop e mobile, após o `filter: invert(1)` e o alinhamento ao `.container` do site
+- [ ] Revisar os filtros de cursos em cenários extremos: poucos cursos selecionados, nenhum resultado e URL compartilhada
+- [ ] Revisar a legibilidade da matriz de correlação e dos gráficos quando o recorte deixa poucas séries
+- [ ] Registrar o aceite final da UI da análise antes de release/tag

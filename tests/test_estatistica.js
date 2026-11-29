@@ -102,17 +102,67 @@ test('o navegador recebe Estatistica e estatistica mesmo com module global', () 
   }
 });
 
+test('menor AICc é escolhido por valor e ignora candidatos inválidos', () => {
+  const melhores = [
+    { aicc: 12.5 },
+    { aicc: 10.2 },
+    { aicc: null },
+    { aicc: 10.8 },
+  ];
+  assert.equal(E.indiceMelhorAicc(melhores), 1);
+  assert.equal(E.indiceMelhorAicc([{ aicc: 3 }, { aicc: 3 }]), 0);
+  assert.equal(E.indiceMelhorAicc([]), -1);
+  assert.equal(E.indiceMelhorAicc([{ aicc: null }]), -1);
+});
+
+function extrairIIFE(codigo, marcador) {
+  const inicio = codigo.indexOf('(function () {', codigo.indexOf(marcador));
+  assert.ok(inicio >= 0, `IIFE não encontrada após ${marcador}`);
+  let profundidade = 0;
+  for (let posicao = inicio; posicao < codigo.length; posicao += 1) {
+    if (codigo[posicao] === '{') profundidade += 1;
+    if (codigo[posicao] !== '}') continue;
+    profundidade -= 1;
+    if (profundidade === 0) return `${codigo.slice(inicio, posicao + 1)}());`;
+  }
+  assert.fail('IIFE não foi fechada');
+}
+
 test('analise.js embute os mesmos helpers do arquivo testável', () => {
   const analise = fs.readFileSync(path.join(__dirname, '..', 'assets', 'analise.js'), 'utf8');
-  const inicio = analise.indexOf('(function () {', analise.indexOf('const E = '));
-  const fim = analise.indexOf('}());', inicio) + '}());'.length;
-  assert.ok(inicio >= 0 && fim >= '}());'.length);
   const contexto = {};
   contexto.globalThis = contexto;
-  vm.runInNewContext(`this.E = ${analise.slice(inicio, fim)}`, contexto);
+  vm.runInNewContext(`this.E = ${extrairIIFE(analise, 'const E = ')}`, contexto);
   assert.deepEqual(Object.keys(contexto.E).sort(), Object.keys(E).sort());
+
   const serie = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
   const duplicada = serie.map((valor) => valor * 2);
-  assert.equal(JSON.stringify(contexto.E.pearson(serie, duplicada)), JSON.stringify(E.pearson(serie, duplicada)));
-  assert.equal(JSON.stringify(contexto.E.caixaQuartis(serie)), JSON.stringify(E.caixaQuartis(serie)));
+  const series = [
+    { id: 'a', rotulo: 'A', valores: serie },
+    { id: 'b', rotulo: 'B', valores: duplicada },
+  ];
+  const casos = {
+    acf: [serie, 3],
+    banda: [10, 0.95],
+    caixaQuartis: [serie],
+    correlacionarSeries: [series, { metodo: 'pearson', minimo: 10 }],
+    depurados: [[1, null, 3, undefined, 5]],
+    desvioPadrao: [serie],
+    histograma: [serie, 5],
+    indiceMelhorAicc: [[{ aicc: 9 }, { aicc: 7 }, { aicc: 8 }]],
+    kde: [serie, 8],
+    media: [serie],
+    mediana: [serie],
+    normalQuantil: [0.975],
+    pacf: [serie, 3],
+    pearson: [serie, duplicada],
+    quantil: [serie, 0.25],
+    spearman: [serie, serie.slice().reverse()],
+  };
+  assert.deepEqual(Object.keys(casos).sort(), Object.keys(E).sort());
+  for (const [nome, argumentos] of Object.entries(casos)) {
+    const esperado = JSON.stringify(E[nome](...argumentos));
+    const obtido = JSON.stringify(contexto.E[nome](...argumentos));
+    assert.equal(obtido, esperado, `helper ${nome} divergiu`);
+  }
 });

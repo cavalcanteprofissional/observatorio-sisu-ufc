@@ -16,6 +16,7 @@ const CORES_GRAFICO = [
 const estado = Object.assign(Filtros.novoEstado(), {
   registros: [],
   dominios: {},
+  avisosUrl: [],
   pagina: 1,
   graficos: {},
 });
@@ -156,10 +157,10 @@ function criarLinhaKpi(turno, valor, delta, quantidade, classe) {
 
 function renderKpis(registros) {
   const totalNotas = contarNotas(registros);
-  const notasRecente = registros.filter((registro) => {
-    const series = seriesOrdenadas(registros);
-    return series.length && chaveSerie(registro) === series[series.length - 1];
-  });
+  const series = seriesOrdenadas(registros);
+  const notasRecente = registros.filter((registro) => (
+    series.length > 0 && chaveSerie(registro) === series[series.length - 1]
+  ));
   porId('kpis-principais').replaceChildren(
     criarKpi('Média no recorte', numero(mediaNotas(registros)), `nota de corte · n=${totalNotas} · todas as edições`, true),
     criarKpi('Média na edição recente', numero(mediaNaUltimaSerie(registros)), `nota de corte · n=${contarNotas(notasRecente)}`, true),
@@ -376,14 +377,11 @@ function criarSelo(texto, titulo, classe) {
 
 function renderTabela(registros) {
   const corpo = porId('tabela-corpo');
-  const ordenados = [...registros].sort((a, b) => {
-    const va = a[estado.ordem];
-    const vb = b[estado.ordem];
-    if (va === null || va === undefined) return 1;
-    if (vb === null || vb === undefined) return -1;
-    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * estado.direcao;
-    return String(va).localeCompare(String(vb), 'pt-BR') * estado.direcao;
-  });
+  const ordenados = [...registros].sort((a, b) => Filtros.compararValores(
+    a[estado.ordem],
+    b[estado.ordem],
+    estado.direcao
+  ));
   const totalPaginas = Math.max(1, Math.ceil(ordenados.length / TAMANHO_PAGINA));
   estado.pagina = Math.min(Math.max(estado.pagina, 1), totalPaginas);
   const inicio = (estado.pagina - 1) * TAMANHO_PAGINA;
@@ -588,14 +586,18 @@ function atualizarFiltros() {
     for (const opcao of grupo.querySelectorAll('.filtro-opcao')) {
       const caixa = opcao.querySelector('input');
       const selecionada = !todos && filtro.valores.includes(caixa.value);
+      const quantidade = contagens.get(caixa.value) || 0;
       caixa.checked = selecionada;
+      caixa.disabled = quantidade === 0 && !selecionada;
       opcao.classList.toggle('selecionada', selecionada);
-      opcao.querySelector('[data-contagem]').textContent = String(contagens.get(caixa.value) || 0);
+      opcao.classList.toggle('sem-resultados', caixa.disabled);
+      opcao.querySelector('[data-contagem]').textContent = String(quantidade);
     }
   }
-  porId('limpar-filtros').setAttribute('aria-disabled', String(!Filtros.DEFINICOES.some(
-    (definicao) => estado.filtros[definicao.chave].modo === 'custom'
-  )));
+  const temFiltros = Filtros.DEFINICOES.some((definicao) => estado.filtros[definicao.chave].modo === 'custom');
+  const botaoLimpar = porId('limpar-filtros');
+  botaoLimpar.disabled = !temFiltros;
+  botaoLimpar.setAttribute('aria-disabled', String(!temFiltros));
 }
 
 function renderResumo(quantidade) {
@@ -650,6 +652,14 @@ function render(opcoes = {}) {
 
 function avisosPara(registros) {
   const avisos = [];
+  if (estado.avisosUrl.length) {
+    const primeiros = estado.avisosUrl.slice(0, 3).join(', ');
+    const restantes = estado.avisosUrl.length - 3;
+    avisos.push({
+      nivel: 'atencao',
+      texto: `Parâmetros da URL ignorados por não existirem na base atual: ${primeiros}${restantes > 0 ? ` e +${restantes}` : ''}.`,
+    });
+  }
   if (registros.some((registro) => registro.equivalencia_legacy)) {
     avisos.push({ nivel: 'atencao', texto: 'Há códigos L históricos: as equivalências de cota seguem regras diferentes das atuais.' });
   }
@@ -681,6 +691,7 @@ function limparBuscas() {
 }
 
 function limparFiltros() {
+  if (!Filtros.DEFINICOES.some((definicao) => estado.filtros[definicao.chave].modo === 'custom')) return;
   estado.filtros = Filtros.novoEstado().filtros;
   estado.nota = Filtros.NOTA_PADRAO;
   estado.ordem = 'ano';
@@ -689,7 +700,8 @@ function limparFiltros() {
   porId('filtro-nota').value = estado.nota;
   limparBuscas();
   render({ mensagem: 'Filtros limpos.' });
-  porId('limpar-filtros').focus();
+  const primeiroResumo = porId('filtros-grupos').querySelector('summary');
+  if (primeiroResumo) primeiroResumo.focus();
 }
 
 function instalarEventos() {
@@ -721,8 +733,22 @@ function instalarEventos() {
     const busca = evento.target.closest('.filtro-busca');
     if (!busca) return;
     const termo = busca.value.trim().toLocaleLowerCase('pt-BR');
-    for (const opcao of busca.closest('.filtro-grupo').querySelectorAll('.filtro-opcao')) {
+    const opcoes = busca.closest('.filtro-grupo').querySelector('.filtro-opcoes');
+    const itens = opcoes.querySelectorAll('.filtro-opcao');
+    for (const opcao of itens) {
       opcao.hidden = !opcao.textContent.toLocaleLowerCase('pt-BR').includes(termo);
+    }
+    let aviso = opcoes.querySelector('.filtro-busca-vazio');
+    if (![...itens].some((opcao) => !opcao.hidden)) {
+      if (!aviso) {
+        aviso = document.createElement('p');
+        aviso.className = 'filtro-busca-vazio';
+        aviso.setAttribute('role', 'status');
+        opcoes.appendChild(aviso);
+      }
+      aviso.textContent = `Nenhum valor encontrado para “${busca.value.trim()}”.`;
+    } else if (aviso) {
+      aviso.remove();
     }
   });
   porId('limpar-filtros').addEventListener('click', limparFiltros);
@@ -763,14 +789,11 @@ function exportarCsv(registros) {
     'nota_corte', 'fonte_tipo', 'fonte_pdf', 'fonte_xlsx', 'data_coleta', 'observacao',
   ];
   const escapar = (valor) => `"${String(valor ?? '').replaceAll('"', '""')}"`;
-  const ordenados = [...registros].sort((a, b) => {
-    const va = a[estado.ordem];
-    const vb = b[estado.ordem];
-    if (va === null || va === undefined) return 1;
-    if (vb === null || vb === undefined) return -1;
-    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * estado.direcao;
-    return String(va).localeCompare(String(vb), 'pt-BR') * estado.direcao;
-  });
+  const ordenados = [...registros].sort((a, b) => Filtros.compararValores(
+    a[estado.ordem],
+    b[estado.ordem],
+    estado.direcao
+  ));
   const linhas = [
     colunas.join(';'),
     ...ordenados.map((registro) => colunas.map((coluna) => escapar(registro[coluna])).join(';')),
@@ -781,25 +804,36 @@ function exportarCsv(registros) {
   link.href = url;
   link.download = 'notas_corte_filtrado.csv';
   link.click();
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 0);
   anunciar(`CSV exportado com ${ordenados.length} registros.`);
+}
+
+function definirControles(desabilitados) {
+  const controles = [
+    ...document.querySelectorAll('#filtros-grupos input, #filtros-grupos button'),
+    porId('filtro-nota'), porId('limpar-filtros'), porId('exportar'),
+    porId('pagina-anterior'), porId('pagina-proxima'), porId('vazio-limpar'),
+    ...document.querySelectorAll('#tabela th[data-chave] button'),
+  ];
+  for (const controle of controles) {
+    if (controle) controle.disabled = desabilitados;
+  }
 }
 
 function definirCarregando(ativo) {
   porId('carregando').hidden = !ativo;
-  const controles = [
-    ...document.querySelectorAll('#filtros-grupos input, #filtros-grupos button'),
-    porId('filtro-nota'), porId('limpar-filtros'), porId('exportar'),
-    porId('pagina-anterior'), porId('pagina-proxima'), porId('tentar-novamente'),
-  ];
-  for (const controle of controles) controle.disabled = ativo;
+  porId('conteudo').setAttribute('aria-busy', ativo ? 'true' : 'false');
+  definirControles(ativo);
 }
 
 function mostrarErro(erro) {
+  definirCarregando(false);
+  definirControles(true);
+  porId('conteudo').dataset.estado = 'erro';
   porId('erro').hidden = false;
-  porId('erro-mensagem').textContent = `Não foi possível carregar data/notas_corte.json (${erro.message}). Sirva o diretório por HTTP: python -m http.server 8000`;
-  porId('exportar').disabled = true;
+  porId('erro-mensagem').textContent = `Não foi possível carregar data/notas_corte.json (${erro.message}). Verifique se o repositório está servido por HTTP.`;
   registrarAvisos([{ nivel: 'erro', texto: porId('erro-mensagem').textContent }]);
+  porId('tentar-novamente').focus();
   anunciar('Falha ao carregar os dados.');
 }
 
@@ -815,13 +849,15 @@ async function carregar() {
   porId('erro').hidden = true;
   porId('conteudo').dataset.estado = 'carregando';
   try {
-    const resposta = await fetch(`${CAMINHO_DADOS}?t=${Date.now()}`, { cache: 'no-store' });
+    const resposta = await fetch(CAMINHO_DADOS, { cache: 'no-cache' });
     if (!resposta.ok) throw new Error(`HTTP ${resposta.status}`);
     const dados = await resposta.json();
     estado.registros = Array.isArray(dados.registros) ? dados.registros : [];
     estado.dominios = Filtros.dominios(estado.registros);
+    estado.avisosUrl = Filtros.parametrosInvalidos(location.search, estado.dominios);
     Object.assign(estado, Filtros.deQueryString(location.search, estado.dominios));
 
+    porId('ano-rodape').textContent = String(new Date().getFullYear());
     porId('atualizado-em').textContent = dados.atualizado_em
       ? `Dados atualizados em ${dados.atualizado_em}`
       : 'Data de atualização indisponível.';
@@ -829,13 +865,11 @@ async function carregar() {
     montarFiltros();
     instalarEventos();
     porId('conteudo').dataset.estado = 'pronto';
+    definirCarregando(false);
     render();
     anunciar(`${estado.registros.length} registros carregados.`);
   } catch (erro) {
-    porId('conteudo').dataset.estado = 'erro';
     mostrarErro(erro);
-  } finally {
-    definirCarregando(false);
   }
 }
 

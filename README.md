@@ -6,6 +6,7 @@
 
 <a href="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/coleta.yml"><img alt="Coleta de notas de corte" src="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/coleta.yml/badge.svg"></a>
 <a href="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/deploy.yml"><img alt="Deploy GitHub Pages" src="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/deploy.yml/badge.svg"></a>
+<a href="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/tests.yml"><img alt="Testes" src="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/tests.yml/badge.svg"></a>
 <a href="https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/"><img alt="Abrir dashboard no GitHub Pages" src="https://img.shields.io/badge/GitHub%20Pages-Abrir%20dashboard-222222"></a>
 <img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&amp;logoColor=white">
 <img alt="JavaScript vanilla" src="https://img.shields.io/badge/JavaScript-Vanilla-F7DF1E?logo=javascript&amp;logoColor=black">
@@ -13,7 +14,7 @@
 <img alt="CSS3" src="https://img.shields.io/badge/CSS3-Design-1572B6?logo=css3&amp;logoColor=white">
 <img alt="Chart.js 4.4.1" src="https://img.shields.io/badge/Chart.js-4.4.1-FF6384">
 <img alt="20 testes pytest" src="https://img.shields.io/badge/pytest-20%20testes-2A9D8F">
-<img alt="18 testes Node" src="https://img.shields.io/badge/node%3Atest-18%20testes-339933?logo=node.js&amp;logoColor=white">
+<img alt="27 testes Node" src="https://img.shields.io/badge/node%3Atest-27%20testes-339933?logo=node.js&amp;logoColor=white">
 <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-CI%20%2B%20deploy-2088FF?logo=githubactions&amp;logoColor=white">
 <img alt="Schema 2.3" src="https://img.shields.io/badge/schema-2.3-0B6E4F">
 <img alt="9.471 registros" src="https://img.shields.io/badge/dataset-9%2C471%20registros-274C9B">
@@ -85,13 +86,13 @@ A partir de 2021 a base cobre **todos os cursos e campi da UFC** via XLSX MEC + 
 | --- | --- | --- |
 | Coleta | Python 3.12, `requests` | download com cache, retry e SHA-256 |
 | Parsing | `pdfplumber`, `openpyxl` | leitura de PDFs da UFC e XLSX do MEC |
-| Qualidade | `pytest`, `node:test` | 20 testes Python + 18 testes Node |
+| Qualidade | `pytest`, `node:test` | 20 testes Python + 27 testes Node |
 | Frontend | HTML5, CSS3, JavaScript vanilla | dashboard sem build e sem framework |
 | Visualização | Chart.js 4.4.1 via CDN | evolução, barras e gráficos da análise avançada |
 | Estatística | `statsmodels`, `numpy`, `pandas`, `scipy` | ARIMA/SARIMA, ADF/KPSS, Ljung-Box e decomposição pré-computados |
 | Helpers estatísticos | JavaScript vanilla | correlação, ACF/PACF, boxplot e KDE no navegador |
 | Dados | CSV + JSON | CSV canônico, JSON derivado e JSON de modelos para o navegador |
-| Automação | GitHub Actions | coleta, versionamento dos dados e deploy |
+| Automação | GitHub Actions | testes, coleta, versionamento dos dados e deploy |
 | Publicação | GitHub Pages | site estático, sem backend |
 | Conferência opcional | BigQuery | comparação com microdados públicos do MEC |
 
@@ -156,7 +157,7 @@ python -m analise.modelos
 python -m analise.modelos --dry-run
 ```
 
-O workflow de coleta também atualiza `data/analise_avancada.json` após o ETL, e o deploy publica `analise.html` junto com o painel principal.
+O workflow `tests.yml` roda Python, Node, checagem de sintaxe e `git diff --check`; o de coleta também atualiza `data/analise_avancada.json` após o ETL, e o deploy publica `analise.html` junto com o painel principal. O rodapé das duas páginas segue o padrão do Linktree Cavalcante, alinhado ao mesmo `.container` do body em todas as viewports: copyright com ano dinâmico à esquerda e assinatura “Produzido por” à direita, com `filter: invert(1)` para funcionar no tema claro. A confirmação visual final ainda está pendente.
 
 ---
 
@@ -195,12 +196,15 @@ flowchart TB
 
     subgraph Analise["Análise avançada"]
         PAGE["analise.html<br/>controles + metodologia"]
+        AFILTROS["assets/filtros-analise.js<br/>cursos · contadores · querystring"]
         ASTATS["helpers embutidos em analise.js<br/>correlação · ACF · boxplot · KDE"]
         AAPP["assets/analise.js<br/>estado · gráficos · exports"]
         AGRAF["Chart.js<br/>ajuste · resíduos · boxplot · violin"]
         HEAT["Heatmap DOM<br/>matriz de correlação"]
 
+        FILTROS --> AFILTROS
         PAGE --> AAPP
+        AFILTROS --> AAPP
         ASTATS --> AAPP
         AAPP --> AGRAF
         AAPP --> HEAT
@@ -324,6 +328,7 @@ O JSON carrega `schema_version`, `atualizado_em`, `fonte_canonical` e `registros
 - Release notes em [`CHANGELOG.md`](CHANGELOG.md), no formato Keep a Changelog.
 - Hoje não há tags Git; o controle é feito por commits + `CHANGELOG.md` + `schema_version`.
 - O workflow de coleta commita `chore: atualiza notas de corte SISU-UFC` quando os dados mudam.
+- O workflow de testes valida o repositório a cada push, pull request e execução manual.
 - O workflow de deploy publica `index.html`, `analise.html`, `assets/` e `data/` no GitHub Pages a cada push em `main`.
 
 ```mermaid
@@ -402,14 +407,17 @@ BIGQUERY_PROJECT=<projeto> python -m etl.bigquery_check --ano 2021
 | ETL, normalização e modelos | `python -m pytest -q` |
 | Sintaxe do app | `node --check assets/app.js` |
 | Sintaxe da análise | `node --check assets/analise.js` |
-| Sintaxe dos helpers | `node --check assets/filtros.js && node --check assets/estatistica.js` |
+| Sintaxe dos helpers | `node --check assets/filtros.js && node --check assets/filtros-analise.js && node --check assets/estatistica.js` |
 | Filtros e querystring | `node --test tests/test_filtros.js` |
+| Filtros da análise | `node --test tests/test_analise_filtros.js` |
 | Estatística do navegador | `node --test tests/test_estatistica.js` |
+| Todos os testes Node | `node --test tests/test_analise_filtros.js tests/test_filtros.js tests/test_estatistica.js` |
+| CI | `.github/workflows/tests.yml` |
 | Geração dos modelos | `python -m analise.modelos --dry-run` |
 | YAML dos workflows | `python -c "import yaml; yaml.safe_load(open('.github/workflows/coleta.yml'))"` |
 | Diff sem espaços problemáticos | `git diff --check` |
 
-Validações registradas em 2026-11-29 (sem novo ETL; base de 2026-11-28 mantida): **20/20** testes Python, **18/18** testes Node, `node --check` nos quatro arquivos JavaScript e `git diff --check` sem falhas. Os testes Python cobrem ETL, normalização e modelos; os testes Node cobrem filtros/querystring e os helpers estatísticos embutidos na análise.
+Validações registradas em 2026-11-29 (sem novo ETL; base de 2026-11-28 mantida): **20/20** testes Python, **27/27** testes Node, `node --check` nos cinco arquivos JavaScript e `git diff --check` sem falhas. Os testes Python cobrem ETL, normalização e modelos; os testes Node cobrem filtros/querystring, filtros de curso da análise, parâmetros inválidos da URL, comparação com vazios e os helpers estatísticos embutidos na análise. Checks automatizados de UI foram executados com Playwright instalado fora do repositório, sem `package.json` no projeto; a revisão visual final da análise avançada segue pendente em `TODO.md`.
 
 ---
 
@@ -422,7 +430,8 @@ observatorio-sisu-ufc/
 ├── .github/
 │   └── workflows/
 │       ├── coleta.yml         # coleta, modelos e versionamento dos dados
-│       └── deploy.yml         # publicação de index.html, analise.html, assets e data
+│       ├── deploy.yml         # publicação de index.html, analise.html, assets e data
+│       └── tests.yml          # pytest, node:test, sintaxe JS e diff
 ├── .opencode/
 │   └── skills/
 │       └── cotas-sisu/
@@ -435,7 +444,10 @@ observatorio-sisu-ufc/
 │   ├── analise.js             # estado, gráficos, helpers e exports da análise avançada
 │   ├── app.js                 # estado, renderização e eventos
 │   ├── estatistica.js         # fonte testável no Node dos helpers embutidos em analise.js
-│   ├── filtros.js             # helpers puros e querystring
+│   ├── filtros-analise.js     # cursos, contadores e querystring da análise
+│   ├── filtros.js             # helpers puros e querystring do painel
+│   ├── images/
+│   │   └── assinatura-lucas.png
 │   └── style.css
 ├── data/
 │   ├── analise_avancada.json  # modelos consumidos pela análise (schema 1.0)

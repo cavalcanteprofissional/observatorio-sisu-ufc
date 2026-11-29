@@ -253,12 +253,29 @@
     return { ids, rotulos, matriz, pares };
   }
 
+  function indiceMelhorAicc(melhores) {
+    if (!Array.isArray(melhores) || !melhores.length) return -1;
+    let indice = -1;
+    let menor = Infinity;
+    for (let posicao = 0; posicao < melhores.length; posicao += 1) {
+      const detalhes = melhores[posicao];
+      const bruto = detalhes && detalhes.aicc;
+      if (bruto === null || bruto === undefined || bruto === '') continue;
+      const valor = Number(bruto);
+      if (!Number.isFinite(valor) || valor >= menor) continue;
+      menor = valor;
+      indice = posicao;
+    }
+    return indice;
+  }
+
   return {
     acf,
     banda,
     caixaQuartis,
     correlacionarSeries,
     depurados,
+    indiceMelhorAicc,
     desvioPadrao,
     histograma,
     kde,

@@ -17,6 +17,11 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 - Testes Python para agregação das séries, métricas de validação, ajuste e validação do payload.
 - `requirements-analise.txt` com dependências estatísticas isoladas do ETL.
 - `CONTRIBUTING.md` com fluxo de desenvolvimento e `LICENSE` MIT com ressalva sobre a natureza pública dos dados.
+- Workflow `.github/workflows/tests.yml` com pytest, testes Node, checagem de sintaxe JavaScript e `git diff --check`.
+- Testes Node para `parametrosInvalidos` e `compararValores` em `assets/filtros.js`.
+- Módulo puro `assets/filtros-analise.js` e testes `node:test` para cursos, contadores, querystring e parâmetros inválidos da análise avançada.
+- Filtro de cursos multisseleção na análise avançada, com busca, contadores, chips, “Limpar filtros” e URL compartilhável (`curso=A&curso=B`).
+- Estrutura do rodapé padrão do Linktree Cavalcante nas duas páginas, com assinatura copiada para `assets/images/assinatura-lucas.png` e alinhamento ao `.container` do site; acabamento visual pendente de confirmação em `TODO.md`.
 
 ### Alterado
 - KPIs e gráficos passam a mostrar apenas os turnos e modalidades selecionados; “Todos” preserva a agregação por média.
@@ -32,11 +37,16 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 - `schema_version` do JSON derivado passou para `2.3`; ETL executado pelo usuário em 2026-11-28 regenerou `data/notas_corte.csv` e `data/notas_corte.json` (**9.471 registros, 87 cursos, 7 campi, 2011–2025, 3.720 XLSX + 5.751 PDF**). Docs atualizados para refletir a base real; 38 registros históricos permanecem com `formacao = Não informado` por limitação da fonte.
 - `index.html` passou a ter navegação para a análise avançada; `deploy.yml` publica `analise.html` e `coleta.yml` regenera os modelos após o ETL.
 - README, TODO, `docs/REQUIREMENTS.md` e `docs/DATA_DICTIONARY.md` documentam a página, as ressalvas estatísticas e o contrato do JSON de modelos.
-- Documentação do checkpoint consolidada para 20 testes Python, 18 testes Node, 13 colunas na tabela, deploy com `analise.html` e caminho local correto do repositório.
+- Documentação do checkpoint consolidada para 20 testes Python, 18 testes Node, 13 colunas na tabela, deploy com `analise.html` e caminho local correto do repositório; revisões posteriores atualizadas para 21 e, com os filtros da análise, 27 testes Node.
 
 ### Corrigido
 - Análise avançada falhava em `correlacionarSeries` quando extensões do navegador definem `module` global; `estatistica.js` agora expõe `Estatistica` e `estatistica` antes do ramo CommonJS, e `analise.js` resolve o alias tardiamente após carregar os JSONs.
 - Mensagem de erro da análise agora identifica qual `fetch` falhou e não sugere ETL à toa. Como extensões do navegador bloqueavam até o fallback do helper, as funções estatísticas foram embutidas em `analise.js`; a página não depende mais de script, global ou `fetch` adicional, e `estatistica.js` permanece como fonte testável no Node.
+- Análise avançada passou a destacar o menor AICc com classe própria, limpar a seleção quando a referência muda e comunicar gráficos vazios com texto e `aria-label`; eixos Y de ACF, histograma e QQ receberam títulos, e o resumo da metodologia foi alinhado ao padrão do painel.
+- Dashboard passou a desabilitar contadores com zero resultado, avisar quando a busca não encontra valores, avisar sobre parâmetros inválidos na URL, desabilitar “Limpar filtros” quando não há filtro e devolver o foco ao primeiro resumo após limpar.
+- Ordenação da tabela e do CSV usa comparador estável para valores vazios, sempre no fim; o foco visível dos botões de ordenação foi restaurado e o `URL.revokeObjectURL` foi adiado para não cancelar downloads.
+- Carregamento do dashboard e da análise usa `cache: 'no-cache'`, marca `aria-busy`, desabilita controles e esconde painéis; “Tentar novamente” recarrega os dados via `fetch` sem recarregar a página e recebe o foco na falha.
+- Análise avançada passou a aplicar o recorte de cursos também ao pool de séries da matriz de correlação, a avisar sobre parâmetros de URL ignorados e a manter compatibilidade com links antigos que usavam um único `curso`.
 
 ## [0.4.0] - 2026-11-27
 
