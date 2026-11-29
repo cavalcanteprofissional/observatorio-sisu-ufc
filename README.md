@@ -1,6 +1,8 @@
+<div align="center">
+
 # Observatório SISU-UFC
 
-<div align="center">
+<img src="docs/assets/dashboard-preview.png" alt="Prévia do dashboard de notas de corte com filtros, KPIs, gráfico de evolução e tabela" width="100%">
 
 <a href="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/coleta.yml"><img alt="Coleta de notas de corte" src="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/coleta.yml/badge.svg"></a>
 <a href="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/deploy.yml"><img alt="Deploy GitHub Pages" src="https://github.com/cavalcanteprofissional/observatorio-sisu-ufc/actions/workflows/deploy.yml/badge.svg"></a>
@@ -16,15 +18,13 @@
 <img alt="Schema 2.3" src="https://img.shields.io/badge/schema-2.3-0B6E4F">
 <img alt="9.471 registros" src="https://img.shields.io/badge/dataset-9%2C471%20registros-274C9B">
 
-<p><strong>Histórico limpo, auditável e explorável das notas de corte do SISU-UFC.</strong></p>
+<p><strong>Painel público e base auditável das notas de corte do SISU-UFC, do PDF oficial ao gráfico interativo.</strong></p>
 
-<p>CSV canônico → JSON versionado → dashboard estático → publicação automática.</p>
+<p>Pipeline em Python coleta e normaliza fontes do MEC/UFC, versiona o CSV canônico e publica um dashboard estático para explorar séries históricas por curso, campus, turno, formação e modalidade.</p>
 
-<p><a href="https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/"><strong>Abrir dashboard publicado no GitHub Pages</strong></a></p>
+<p><a href="https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/"><strong>Acessar o dashboard interativo</strong></a></p>
 
-<img src="docs/assets/dashboard-preview.png" alt="Prévia do dashboard de notas de corte com filtros, KPIs, gráfico de evolução e tabela" width="100%">
-
-<sub>Prévia gerada a partir de <code>data/notas_corte.json</code>: dados reais, layout do painel atual. Para usar a versão interativa, abra o link acima ou sirva o repositório por HTTP.</sub>
+<sub>Prévia gerada a partir de <code>data/notas_corte.json</code>. Para a versão interativa, abra o link acima ou sirva o repositório por HTTP.</sub>
 
 </div>
 
