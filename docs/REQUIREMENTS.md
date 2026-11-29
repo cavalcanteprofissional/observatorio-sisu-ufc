@@ -29,6 +29,12 @@
 | F23 | `turno_chave` para não fundir turnos oficiais diferentes na deduplicação | Implementado |
 | F24 | Tabela paginada e exportação com 27 colunas | Implementado |
 | F25 | Referência de cotas e skill para interpretação das modalidades | Implementado |
+| F26 | Página de análise avançada com boxplot por ano/modalidade e violin/raincloud | Implementado |
+| F27 | Matriz de correlação Pearson/Spearman com overlap mínimo e pares mais fortes | Implementado |
+| F28 | ACF/PACF, decomposição e diagnóstico de resíduos com bandas e QQ-plot | Implementado |
+| F29 | ARIMA com seleção por AICc, validação holdout, previsão com IC e tabela de candidatos | Implementado |
+| F30 | SARIMA didático `m=2` sinalizado para séries com 2º semestre | Implementado |
+| F31 | Exportação da série em CSV e do modelo selecionado em JSON | Implementado |
 
 ## Não funcionais
 
@@ -44,10 +50,12 @@
 | N8 | Privacidade | Apenas dados públicos agregados; nenhum dado pessoal do BigQuery importado |
 | N9 | Acessibilidade/responsividade | Layout fluido, rótulos nos controles, tabela com cabeçalhos |
 | N10 | Histórico metodológico | `docs/ALTERACOES_DADOS.md` e `docs/DIVERGENCIAS_E_DUVIDAS.md` |
+| N11 | Separação entre modelos e visualização | `analise/modelos.py` pré-computa; helpers embutidos em `assets/analise.js` calculam métricas leves no navegador |
+| N12 | Dependências estatísticas isoladas | `requirements-analise.txt`, sem alterar o ambiente do ETL |
 
 ## Fora de escopo
 
 - Replicar identidade visual do Power BI da UFC.
 - Dados por candidato, listas de espera ou microdados do MEC.
-- Previsões de nota de corte.
+- Previsões oficiais de nota de corte (o modelo é exploratório e não substitui o edital).
 - Backend, banco de dados ou autenticação.

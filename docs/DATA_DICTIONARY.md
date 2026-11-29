@@ -72,3 +72,39 @@ Quando a mesma chave aparece nas duas fontes:
 - Para 2011–2020 não há XLSX; a nota vem do PDF histórico. A base atual (v2.3) inclui 5.751 registros `fonte_tipo=pdf`.
 - Existem 38 registros históricos com `formacao = Não informado` por limitação da fonte; não inferir grau sem evidência oficial.
 - Alterações na base devem seguir `docs/ALTERACOES_DADOS.md`.
+
+## JSON de análise avançada
+
+`data/analise_avancada.json` é derivado, não canônico. É gerado por `python -m analise.modelos` e consumido por `analise.html` (`schema_version = 1.0`).
+
+| Campo | Tipo | Significado |
+| --- | --- | --- |
+| `schema_version` | string | Versão do contrato do JSON de modelos (`1.0`) |
+| `gerado_em` | data ISO | `data_coleta` máxima presente no CSV de origem |
+| `campo_nota` | enum | Coluna usada na modelagem; padrão `nota_corte_chamada_regular` |
+| `agregacao` | enum | `mediana` (padrão) ou `media` quando há múltiplos registros no mesmo ano |
+| `min_anos` | inteiro | Mínimo de anos exigidos por série (`10` na geração atual) |
+| `parametros` | objeto | Limite da grade (`p`, `d`, `q`, ordem sazonal, `m=2`) e número máximo de candidatos detalhados |
+| `resumo` | objeto | Total de séries, séries com SARIMA, observações e candidatos anuais |
+| `avisos` | array[string] | Ressalvas metodológicas exibidas na página |
+| `series[]` | array | Uma entrada por série `curso × modalidade × turno` com pelo menos `min_anos` |
+| `series[].id` | string | `curso|modalidade|turno`, usado na URL e nos exports |
+| `series[].anos`, `series[].valores` | array | Eixo anual e nota agregada por ano |
+| `series[].periodos`, `series[].valores_periodo` | array | Eixo por edição (`ano/semestre`) e nota agregada |
+| `series[].n_por_ano` | array | Quantidade de registros brutos por ano |
+| `series[].tem_semestre_2` | booleano | Indica se a série tem qualquer edição do 2º semestre |
+| `series[].sazonalidade_fragil` | booleano | Sinaliza que SARIMA `m=2` é didático para a série |
+| `series[].avisos` | array[string] | Avisos específicos da série (cota legada, múltiplos campi, semestre esparso) |
+
+Cada série contém `modelos.anual` e, quando elegível, `modelos.semestral`. Cada modelo traz:
+
+| Campo | Tipo | Significado |
+| --- | --- | --- |
+| `periodos`, `valores` | array | Eixo e valores efetivamente modelados |
+| `estacionariedade` | objeto | `p`-valores de ADF e KPSS |
+| `decomposicao` | objeto | `tendencia`, `sazonal` e `residuo` alinhados ao eixo |
+| `candidatos[]` | array | Todas as ordens testadas com AIC, AICc e BIC |
+| `melhores[]` | array | Até 8 modelos com ajuste, resíduos, previsão e Ljung-Box |
+| `selecionado` | objeto | Modelo de menor AICc, sempre o primeiro de `melhores` |
+| `previsao` | objeto | `media`, limites 80%/95% e rótulos dos próximos períodos |
+| `validacao` | objeto | `passagens`, RMSE, MAE e MAPE no `holdout` do melhor modelo anual |

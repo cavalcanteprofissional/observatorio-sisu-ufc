@@ -11,6 +11,12 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 - Filtros colapsados por padrão; grupos vindos da URL abrem e ficam em destaque, com resumo em chips (`+N`).
 - Ordenação da tabela e do CSV compartilhável pela URL (`ordem`/`direcao`), com padrão `ano` decrescente omitido.
 - Região única de anúncio, link de salto, foco visível e estados explícitos de carregamento, erro e vazio.
+- Página `analise.html` com boxplot, violin/raincloud, matriz de correlação, ACF/PACF, decomposição, resíduos, ajuste/previsão ARIMA e SARIMA didático.
+- Motor `analise/modelos.py` com grade de candidatos, AICc/AIC/BIC, ADF/KPSS, Ljung-Box, holdout, decomposição e previsão com IC 80/95%; saída em `data/analise_avancada.json` (`schema 1.0`).
+- Helpers puros `assets/estatistica.js` (Pearson, Spearman, quartis, ACF/PACF, KDE, quantil normal) e testes `node:test`.
+- Testes Python para agregação das séries, métricas de validação, ajuste e validação do payload.
+- `requirements-analise.txt` com dependências estatísticas isoladas do ETL.
+- `CONTRIBUTING.md` com fluxo de desenvolvimento e `LICENSE` MIT com ressalva sobre a natureza pública dos dados.
 
 ### Alterado
 - KPIs e gráficos passam a mostrar apenas os turnos e modalidades selecionados; “Todos” preserva a agregação por média.
@@ -24,6 +30,13 @@ Todas as mudanças relevantes serão documentadas aqui. Formato inspirado em [Ke
 - `ABI` (Área Básica de Ingresso) passa a ser reconhecida em `formacao` quando a fonte não informa grau explícito; grau explícito prevalece sobre ABI.
 - Parser PDF histórico ampliado (2011–2020): formatos 2012/2, 2013 e PDFs modernos com extração por curso/campus/turno/modalidade, incluindo campus Cariri e turnos `Vespertino`/`Turno Indefinido`.
 - `schema_version` do JSON derivado passou para `2.3`; ETL executado pelo usuário em 2026-11-28 regenerou `data/notas_corte.csv` e `data/notas_corte.json` (**9.471 registros, 87 cursos, 7 campi, 2011–2025, 3.720 XLSX + 5.751 PDF**). Docs atualizados para refletir a base real; 38 registros históricos permanecem com `formacao = Não informado` por limitação da fonte.
+- `index.html` passou a ter navegação para a análise avançada; `deploy.yml` publica `analise.html` e `coleta.yml` regenera os modelos após o ETL.
+- README, TODO, `docs/REQUIREMENTS.md` e `docs/DATA_DICTIONARY.md` documentam a página, as ressalvas estatísticas e o contrato do JSON de modelos.
+- Documentação do checkpoint consolidada para 20 testes Python, 18 testes Node, 13 colunas na tabela, deploy com `analise.html` e caminho local correto do repositório.
+
+### Corrigido
+- Análise avançada falhava em `correlacionarSeries` quando extensões do navegador definem `module` global; `estatistica.js` agora expõe `Estatistica` e `estatistica` antes do ramo CommonJS, e `analise.js` resolve o alias tardiamente após carregar os JSONs.
+- Mensagem de erro da análise agora identifica qual `fetch` falhou e não sugere ETL à toa. Como extensões do navegador bloqueavam até o fallback do helper, as funções estatísticas foram embutidas em `analise.js`; a página não depende mais de script, global ou `fetch` adicional, e `estatistica.js` permanece como fonte testável no Node.
 
 ## [0.4.0] - 2026-11-27
 

@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Análise avançada — Observatório SISU-UFC</title>
+    <meta name="description" content="Exploração avançada das notas de corte do SISU-UFC: boxplots, correlação, ACF/PACF, ARIMA e SARIMA didático.">
+    <link rel="stylesheet" href="assets/style.css">
+    <link rel="stylesheet" href="assets/analise.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+    <script src="assets/analise.js?v=6" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+    <span id="anuncio" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
+
+    <header class="cabecalho">
+      <div class="container cabecalho-conteudo">
+        <div>
+          <p class="eyebrow">Observatório · análise avançada</p>
+          <h1>Correlação e séries temporais</h1>
+          <p class="subtitulo">Boxplots, correlogramas, ARIMA e SARIMA didático sobre as notas de corte da UFC</p>
+          <p id="atualizado-em" class="atualizado">—</p>
+        </div>
+        <nav aria-label="Navegação principal" class="nav-principal">
+          <a href="index.html">← Painel de notas</a>
+          <span aria-current="page">Análise avançada</span>
+        </nav>
+      </div>
+    </header>
+
+    <main id="conteudo" class="container" data-estado="carregando">
+      <div id="carregando" class="carregando" role="status">
+        <span class="carregando-spinner" aria-hidden="true"></span>
+        <span>Carregando séries, modelos e registros…</span>
+      </div>
+
+      <div id="erro" class="erro" hidden>
+        <h2>Não foi possível carregar a análise</h2>
+        <p id="erro-mensagem"></p>
+        <button id="tentar-novamente" type="button">Tentar novamente</button>
+      </div>
+
+      <div id="aviso" class="aviso" hidden></div>
+
+      <details class="card metodologia">
+        <summary>Como ler esta análise</summary>
+        <div class="metodologia-corpo">
+          <p>
+            Cada série agrega notas por <strong>curso × modalidade × turno</strong>, com mediana quando há
+            mais de um campus no mesmo ano. Os modelos foram ajustados em Python com <code>statsmodels</code>
+            e versionados em <code>data/analise_avancada.json</code>; correlação, boxplots, ACF/PACF e
+            densidades são calculados no navegador.
+          </p>
+          <p>
+            Há no máximo <strong>15 observações anuais</strong>. ARIMA é uma exploração, não uma previsão
+            oficial. SARIMA usa <code>m = 2</code> apenas em séries com 2º semestre e é estritamente
+            didático: são poucas edições e, em geral, um único registro semestral por série.
+          </p>
+          <p>
+            Códigos de cota legados (<code>L1</code>, <code>L10</code> etc.), mudanças de cobertura da base e
+            a ausência de Demais Chamadas em vários anos impedem comparações sem ressalva. Em caso de dúvida,
+            o edital vigente prevalece.
+          </p>
+        </div>
+      </details>
+
+      <section aria-labelledby="titulo-controles" class="card controles">
+        <h2 id="titulo-controles">Controles da análise</h2>
+        <div class="controles-grid">
+          <label class="controle-controle controle-largo">
+            <span>Série temporal</span>
+            <select id="serie"></select>
+          </label>
+          <label class="controle-controle">
+            <span>Frequência</span>
+            <select id="frequencia">
+              <option value="anual">Anual</option>
+              <option value="semestral">Semestral (SARIMA didático)</option>
+            </select>
+          </label>
+          <label class="controle-controle">
+            <span>Modelo (ordem)</span>
+            <select id="modelo"></select>
+          </label>
+          <label class="controle-controle">
+            <span>Distribuição</span>
+            <select id="vista">
+              <option value="ano">Boxplot por ano</option>
+              <option value="modalidade">Boxplot por modalidade</option>
+            </select>
+          </label>
+          <label class="controle-controle">
+            <span>Curso (filtro das distribuições)</span>
+            <select id="curso"></select>
+          </label>
+          <label class="controle-controle">
+            <span>Ano inicial</span>
+            <select id="ano-inicio"></select>
+          </label>
+          <label class="controle-controle">
+            <span>Ano final</span>
+            <select id="ano-fim"></select>
+          </label>
+          <button id="resetar" type="button" class="botao-secundario">Restaurar padrão</button>
+        </div>
+        <div class="controles-grid controles-correlacao">
+          <label class="controle-controle">
+            <span>Buscar séries para correlação</span>
+            <input id="busca-correlacao" type="search" placeholder="Curso, modalidade ou turno">
+          </label>
+          <label class="controle-controle">
+            <span>Coeficiente</span>
+            <select id="metodo">
+              <option value="pearson">Pearson</option>
+              <option value="spearman">Spearman</option>
+            </select>
+          </label>
+          <label class="controle-controle">
+            <span>Anos em comum mínimos</span>
+            <select id="minimo">
+              <option value="10">10</option>
+              <option value="12">12</option>
+              <option value="15">15</option>
+            </select>
+          </label>
+          <label class="controle-controle">
+            <span>Séries no mapa</span>
+            <select id="quantidade">
+              <option value="8">8</option>
+              <option value="12" selected>12</option>
+              <option value="16">16</option>
+              <option value="20">20</option>
+            </select>
+          </label>
+          <button id="exportar-serie" type="button" class="botao-secundario">Exportar série CSV</button>
+          <button id="exportar-modelo" type="button" class="botao-secundario">Exportar modelo JSON</button>
+        </div>
+      </section>
+
+      <section aria-labelledby="titulo-kpis">
+        <h2 id="titulo-kpis" class="sr-only">Indicadores do modelo</h2>
+        <div id="kpis" class="kpis"></div>
+      </section>
+
+      <section id="graficos-modelo" class="graficos-avancados" aria-label="Gráficos do modelo">
+        <article class="card card-grafico card-grafico--largo">
+          <h2>Observado, ajuste e previsão</h2>
+          <p id="ajuste-contexto" class="grafico-contexto">—</p>
+          <div class="grafico grafico--grande">
+            <canvas id="grafico-ajuste" role="img" aria-label="Série observada, valores ajustados e previsão com intervalo de confiança">Ajuste e previsão da série.</canvas>
+          </div>
+        </article>
+        <article class="card card-grafico">
+          <h2>ACF e PACF</h2>
+          <p id="acf-contexto" class="grafico-contexto">—</p>
+          <div class="grafico">
+            <canvas id="grafico-acf" role="img" aria-label="Função de autocorrelação e autocorrelação parcial com bandas de confiança">Correlograma da série.</canvas>
+          </div>
+        </article>
+        <article class="card card-grafico">
+          <h2>Tendência e sazonalidade</h2>
+          <p id="decomposicao-contexto" class="grafico-contexto">—</p>
+          <div class="grafico">
+            <canvas id="grafico-decomposicao" role="img" aria-label="Decomposição da série em tendência e componente sazonal">Decomposição da série.</canvas>
+          </div>
+        </article>
+        <article class="card card-grafico">
+          <h2>Resíduos: distribuição</h2>
+          <p id="residuos-contexto" class="grafico-contexto">—</p>
+          <div class="grafico">
+            <canvas id="grafico-residuos-hist" role="img" aria-label="Histograma dos resíduos do modelo">Histograma dos resíduos.</canvas>
+          </div>
+        </article>
+        <article class="card card-grafico">
+          <h2>Resíduos: QQ-plot</h2>
+          <div class="grafico">
+            <canvas id="grafico-residuos-qq" role="img" aria-label="QQ-plot dos resíduos do modelo">QQ-plot dos resíduos.</canvas>
+          </div>
+        </article>
+        <article class="card card-grafico">
+          <h2>Resíduos: ACF</h2>
+          <div class="grafico">
+            <canvas id="grafico-residuos-acf" role="img" aria-label="Autocorrelação dos resíduos do modelo">Autocorrelação dos resíduos.</canvas>
+          </div>
+        </article>
+      </section>
+
+      <section id="graficos-distribuicao" class="graficos-avancados" aria-label="Gráficos de distribuição e correlação">
+        <article class="card card-grafico">
+          <h2 id="titulo-boxplot">Boxplot</h2>
+          <p id="boxplot-contexto" class="grafico-contexto">—</p>
+          <div class="grafico">
+            <canvas id="grafico-boxplot" role="img" aria-label="Boxplot das notas por ano ou por modalidade">Boxplot das notas.</canvas>
+          </div>
+        </article>
+        <article class="card card-grafico">
+          <h2>Violin + raincloud</h2>
+          <p id="violino-contexto" class="grafico-contexto">—</p>
+          <div class="grafico">
+            <canvas id="grafico-violino" role="img" aria-label="Densidade e pontos das notas por modalidade">Distribuição por modalidade.</canvas>
+          </div>
+        </article>
+        <article class="card card-grafico card-grafico--largo" id="calor-card">
+          <h2>Matriz de correlação</h2>
+          <p id="calor-contexto" class="grafico-contexto">—</p>
+          <div id="calor-legenda" class="calor-legenda" aria-label="Legenda da correlação">
+            <span>−1</span><span class="calor-faixa" aria-hidden="true"></span><span>+1</span>
+          </div>
+          <div id="calor-matrix" class="calor-wrap"></div>
+          <p id="calor-pares" class="nota-rodape">—</p>
+        </article>
+      </section>
+
+      <section class="card" aria-labelledby="titulo-tabela-modelos">
+        <div class="tabela-cabecalho">
+          <h2 id="titulo-tabela-modelos">Candidatos avaliados</h2>
+          <span id="tabela-modelos-resumo" class="nota-rodape">—</span>
+        </div>
+        <div class="tabela-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ordem</th>
+                <th>Sazonal</th>
+                <th class="numero">AICc</th>
+                <th class="numero">AIC</th>
+                <th class="numero">BIC</th>
+                <th class="numero">RMSE (holdout)</th>
+                <th class="numero">MAPE (holdout)</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-modelos-corpo"></tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="rodape">
+      <div class="container">
+        <p>Dados públicos: <a href="https://sisu.ufc.br/pt/notas-de-corte-2/" target="_blank" rel="noreferrer">SISU-UFC</a> e <a href="https://www.gov.br/mec/pt-br/sisu/documentos" target="_blank" rel="noreferrer">MEC</a>. Projeto independente.</p>
+      </div>
+    </footer>
+  </body>
+</html>

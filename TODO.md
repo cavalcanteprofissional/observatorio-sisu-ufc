@@ -23,7 +23,7 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Normalização de todas as modalidades, turnos e notas
 - [x] Validação antes de gravar (não sobrescrever com dados inválidos)
 - [x] CSV canônico e JSON derivado regenerados (`schema_version = 2.3`) — **9.471 registros, 87 cursos, 7 campi** após ETL executado pelo usuário em 2026-11-28
-- [x] Testes unitários dos normalizadores e validador (15 pytest)
+- [x] Testes unitários dos normalizadores, validador e modelos (20 pytest)
 - [x] Inclusão de L* como equivalência histórica, com aviso
 - [x] `Vespertino e Noturno` mapeado para `Integral`, com rótulo preservado
 - [x] Diff e proteção contra redução indevida da base
@@ -63,18 +63,34 @@ Legenda: `[x]` implementado; `[ ]` pendente; `[?]` depende de confirmação em [
 - [x] Primeira coluna da tabela fixa e tabela rolável no mobile
 - [ ] Internacionalização e override de CDN do Chart.js (offline)
 
+## Análise avançada
+- [x] Página `analise.html` com metodologia, controles, KPIs e exportação
+- [x] Boxplot por ano/modalidade e violin/raincloud em plugins Chart.js
+- [x] Matriz de correlação Pearson/Spearman com overlap mínimo e pares mais fortes
+- [x] ACF/PACF, decomposição e diagnóstico de resíduos (histograma, QQ-plot, ACF)
+- [x] ARIMA por AICc com validação holdout, previsão com IC e tabela de candidatos
+- [x] SARIMA `m=2` didático com aviso explícito de esparsidade
+- [x] Motor Python `analise/modelos.py` e JSON derivado `data/analise_avancada.json` (schema 1.0)
+- [x] Helpers `assets/estatistica.js` e testes Node; testes Python do motor
+- [x] Compatibilidade com extensões que definem `module` global no navegador
+- [x] Helpers estatísticos embutidos em `analise.js`, sem script/global/fetch adicional
+- [x] Erros de rede identifiquem o caminho dos JSONs na mensagem exibida
+- [x] `requirements-analise.txt`, workflow de coleta e deploy atualizados
+- [x] `CONTRIBUTING.md`, `LICENSE` e documentação atualizada
+- [ ] Reavaliar a grade de modelos se novas edições semestrais aumentarem a base temporal
+
 ## Automação
 - [x] Workflow de coleta (schedule + dispatch)
 - [x] Workflow de deploy do Pages
 - [x] Issue automática em caso de falha
 - [ ] Validar execução real dos workflows após o segundo push
 
-## Estado da entrega (2026-11-28)
+## Estado da entrega (2026-11-29)
 
 - [x] ETL executado pelo usuário (`python -m etl.main`) e base auditada
 - [x] Base atual: **9.471 registros, 87 cursos, 7 campi, 27 colunas, `schema_version = 2.3`**
 - [x] Fontes: 3.720 XLSX MEC + 5.751 PDF UFC; 2011–2025; 17 edições; semestres 1:9408/2:63
 - [x] Formações: Bacharelado 7208, Licenciatura 2085, Tecnólogo 122, ABI 18, Não informado 38 (histórico 2011–2013)
-- [x] Validações locais: `python -m pytest -q` (15/15), `node --check assets/app.js`, `node --test tests/test_filtros.js` (9/9), `git diff --check`
+- [x] Validações locais: `python -m pytest -q` (20/20), `node --check assets/app.js`, `node --check assets/analise.js`, `node --test tests/test_filtros.js` (9/9), `node --test tests/test_estatistica.js` (9/9), `git diff --check`
 - [x] Docs/changelog/readme/todo/skill atualizados para refletir a base real
 - [ ] Revisar 38 `Não informado` históricos com fonte confiável antes de release/tag

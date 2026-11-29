@@ -12,8 +12,8 @@
 <img alt="HTML5" src="https://img.shields.io/badge/HTML5-UI-E34F26?logo=html5&amp;logoColor=white">
 <img alt="CSS3" src="https://img.shields.io/badge/CSS3-Design-1572B6?logo=css3&amp;logoColor=white">
 <img alt="Chart.js 4.4.1" src="https://img.shields.io/badge/Chart.js-4.4.1-FF6384">
-<img alt="15 testes pytest" src="https://img.shields.io/badge/pytest-15%20testes-2A9D8F">
-<img alt="9 testes Node" src="https://img.shields.io/badge/node%3Atest-9%20testes-339933?logo=node.js&amp;logoColor=white">
+<img alt="20 testes pytest" src="https://img.shields.io/badge/pytest-20%20testes-2A9D8F">
+<img alt="18 testes Node" src="https://img.shields.io/badge/node%3Atest-18%20testes-339933?logo=node.js&amp;logoColor=white">
 <img alt="GitHub Actions" src="https://img.shields.io/badge/GitHub%20Actions-CI%20%2B%20deploy-2088FF?logo=githubactions&amp;logoColor=white">
 <img alt="Schema 2.3" src="https://img.shields.io/badge/schema-2.3-0B6E4F">
 <img alt="9.471 registros" src="https://img.shields.io/badge/dataset-9%2C471%20registros-274C9B">
@@ -23,6 +23,7 @@
 <p>Pipeline em Python coleta e normaliza fontes do MEC/UFC, versiona o CSV canônico e publica um dashboard estático para explorar séries históricas por curso, campus, turno, formação e modalidade.</p>
 
 <p><a href="https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/"><strong>Acessar o dashboard interativo</strong></a></p>
+<p><a href="https://cavalcanteprofissional.github.io/observatorio-sisu-ufc/analise.html"><strong>Abrir análise avançada (boxplots, correlação, ARIMA/SARIMA)</strong></a></p>
 
 <sub>Prévia gerada a partir de <code>data/notas_corte.json</code>. Para a versão interativa, abra o link acima ou sirva o repositório por HTTP.</sub>
 
@@ -35,6 +36,7 @@
 - [Visão geral](#visao-geral)
 - [Stack tecnológica](#stack-tecnologica)
 - [Explore o dashboard](#explore-o-dashboard)
+- [Análise avançada](#analise-avancada)
 - [Arquitetura do dashboard](#arquitetura-do-dashboard)
 - [Pipeline ETL de dados](#pipeline-etl-de-dados)
 - [Versionamento](#versionamento)
@@ -83,10 +85,12 @@ A partir de 2021 a base cobre **todos os cursos e campi da UFC** via XLSX MEC + 
 | --- | --- | --- |
 | Coleta | Python 3.12, `requests` | download com cache, retry e SHA-256 |
 | Parsing | `pdfplumber`, `openpyxl` | leitura de PDFs da UFC e XLSX do MEC |
-| Qualidade | `pytest`, `node:test` | 11 testes Python + 9 testes de filtros |
+| Qualidade | `pytest`, `node:test` | 20 testes Python + 18 testes Node |
 | Frontend | HTML5, CSS3, JavaScript vanilla | dashboard sem build e sem framework |
-| Visualização | Chart.js 4.4.1 via CDN | evolução por turno e barras por modalidade |
-| Dados | CSV + JSON | CSV canônico e JSON derivado para o navegador |
+| Visualização | Chart.js 4.4.1 via CDN | evolução, barras e gráficos da análise avançada |
+| Estatística | `statsmodels`, `numpy`, `pandas`, `scipy` | ARIMA/SARIMA, ADF/KPSS, Ljung-Box e decomposição pré-computados |
+| Helpers estatísticos | JavaScript vanilla | correlação, ACF/PACF, boxplot e KDE no navegador |
+| Dados | CSV + JSON | CSV canônico, JSON derivado e JSON de modelos para o navegador |
 | Automação | GitHub Actions | coleta, versionamento dos dados e deploy |
 | Publicação | GitHub Pages | site estático, sem backend |
 | Conferência opcional | BigQuery | comparação com microdados públicos do MEC |
@@ -104,7 +108,7 @@ Para rodar localmente, suba um servidor na raiz do repositório:
 ```bash
 python -m http.server 8000
 # Windows:
-python -m http.server 8000 --directory "D:\BACK UP\TECNOLOGIA\REPOSITORIOS\observatorio-sisu-ufc"
+python -m http.server 8000 --directory "D:\BACK UP\TECNOLOGIA\REPOSITORIOS\bi_ufc"
 ```
 
 Abra <http://localhost:8000/>. O uso de HTTP é obrigatório porque o painel carrega o JSON com `fetch`; abrir com `file://` não funciona.
@@ -129,6 +133,33 @@ Exemplo de recorte compartilhável:
 
 ---
 
+<a id="analise-avancada"></a>
+
+## Análise avançada
+
+A página [`analise.html`](analise.html) estende o painel com exploração estatística. Ela carrega os modelos de `data/analise_avancada.json` e os registros de `data/notas_corte.json`:
+
+- boxplot por ano e por modalidade, com quartis, mediana, média, whiskers e outliers;
+- violin + raincloud com densidade KDE e pontos jitter determinísticos;
+- matriz de correlação Pearson/Spearman com overlap mínimo e lista dos pares mais fortes;
+- ACF/PACF com bandas de 95%, decomposição em tendência/sazonal e diagnóstico de resíduos (histograma, QQ-plot e ACF);
+- ARIMA com seleção por AICc entre os candidatos pré-computados, validação `holdout`, previsão com IC 80/95% e tabela comparativa das ordens;
+- SARIMA `m=2` **didático**, disponível apenas para séries com 2º semestre e sempre acompanhado de aviso.
+
+A unidade modelada é `curso × modalidade × turno`, com mediana quando há múltiplos campi no mesmo ano. Existem 405 séries com pelo menos 10 anos entre 2011 e 2025 e 37 com SARIMA. Como há no máximo 15 observações anuais, as previsões são exploratórias e não substituem o edital ou a nota oficial.
+
+Para gerar ou atualizar os modelos:
+
+```bash
+python -m pip install -r requirements-analise.txt
+python -m analise.modelos
+python -m analise.modelos --dry-run
+```
+
+O workflow de coleta também atualiza `data/analise_avancada.json` após o ETL, e o deploy publica `analise.html` junto com o painel principal.
+
+---
+
 ## Arquitetura do dashboard
 
 ```mermaid
@@ -136,7 +167,9 @@ flowchart TB
     subgraph Fontes["Dados versionados"]
         JSON[("data/notas_corte.json<br/>schema 2.3")]
         CSV[("data/notas_corte.csv<br/>fonte canônica")]
+        MODELOS[("data/analise_avancada.json<br/>schema 1.0 · ARIMA/SARIMA")]
         CSV --> JSON
+        CSV --> MODELOS
     end
 
     subgraph Navegador["Navegador"]
@@ -146,7 +179,7 @@ flowchart TB
         ESTADO["estado em memória<br/>filtros · nota · ordem · página"]
         KPI["KPIs<br/>recorte · edição recente · turnos"]
         GRAF["Chart.js<br/>linha + barras"]
-        TABELA["Tabela<br/>12 colunas · paginação · CSV"]
+        TABELA["Tabela<br/>13 colunas · paginação · CSV"]
         URL["history.replaceState<br/>URL compartilhável"]
         AVISOS["avisos contextuais<br/>legado · turno · formação"]
 
@@ -160,8 +193,24 @@ flowchart TB
         ESTADO --> AVISOS
     end
 
+    subgraph Analise["Análise avançada"]
+        PAGE["analise.html<br/>controles + metodologia"]
+        ASTATS["helpers embutidos em analise.js<br/>correlação · ACF · boxplot · KDE"]
+        AAPP["assets/analise.js<br/>estado · gráficos · exports"]
+        AGRAF["Chart.js<br/>ajuste · resíduos · boxplot · violin"]
+        HEAT["Heatmap DOM<br/>matriz de correlação"]
+
+        PAGE --> AAPP
+        ASTATS --> AAPP
+        AAPP --> AGRAF
+        AAPP --> HEAT
+    end
+
     CDN["Chart.js 4.4.1<br/>CDN jsDelivr"] --> GRAF
+    CDN --> AGRAF
     JSON --> APP
+    MODELOS --> AAPP
+    JSON --> AAPP
     TABELA --> DOWNLOAD["notas_corte_filtrado.csv"]
 ```
 
@@ -275,7 +324,7 @@ O JSON carrega `schema_version`, `atualizado_em`, `fonte_canonical` e `registros
 - Release notes em [`CHANGELOG.md`](CHANGELOG.md), no formato Keep a Changelog.
 - Hoje não há tags Git; o controle é feito por commits + `CHANGELOG.md` + `schema_version`.
 - O workflow de coleta commita `chore: atualiza notas de corte SISU-UFC` quando os dados mudam.
-- O workflow de deploy publica `index.html`, `assets/` e `data/` no GitHub Pages a cada push em `main`.
+- O workflow de deploy publica `index.html`, `analise.html`, `assets/` e `data/` no GitHub Pages a cada push em `main`.
 
 ```mermaid
 sequenceDiagram
@@ -299,11 +348,15 @@ sequenceDiagram
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 python -m pip install -r requirements.txt
+python -m pip install -r requirements-analise.txt
 
 python -m pytest -q
 python -m etl.main
+python -m analise.modelos
 python -m http.server 8000
 ```
+
+Se as dependências estatísticas já estiverem instaladas, `python -m analise.modelos --dry-run` imprime o resumo sem gravar o JSON.
 
 Para gerar novamente apenas o JSON a partir do CSV canônico:
 
@@ -346,14 +399,17 @@ BIGQUERY_PROJECT=<projeto> python -m etl.bigquery_check --ano 2021
 
 | Verificação | Comando |
 | --- | --- |
-| ETL e normalização | `python -m pytest -q` |
+| ETL, normalização e modelos | `python -m pytest -q` |
 | Sintaxe do app | `node --check assets/app.js` |
-| Sintaxe dos helpers | `node --check assets/filtros.js` |
+| Sintaxe da análise | `node --check assets/analise.js` |
+| Sintaxe dos helpers | `node --check assets/filtros.js && node --check assets/estatistica.js` |
 | Filtros e querystring | `node --test tests/test_filtros.js` |
+| Estatística do navegador | `node --test tests/test_estatistica.js` |
+| Geração dos modelos | `python -m analise.modelos --dry-run` |
 | YAML dos workflows | `python -c "import yaml; yaml.safe_load(open('.github/workflows/coleta.yml'))"` |
 | Diff sem espaços problemáticos | `git diff --check` |
 
-Validações registradas na auditoria de 2026-11-28 (após ETL executado pelo usuário): **15/15** testes Python, **9/9** testes Node, `node --check assets/app.js` e `git diff --check` sem falhas.
+Validações registradas em 2026-11-29 (sem novo ETL; base de 2026-11-28 mantida): **20/20** testes Python, **18/18** testes Node, `node --check` nos quatro arquivos JavaScript e `git diff --check` sem falhas. Os testes Python cobrem ETL, normalização e modelos; os testes Node cobrem filtros/querystring e os helpers estatísticos embutidos na análise.
 
 ---
 
@@ -365,17 +421,24 @@ Validações registradas na auditoria de 2026-11-28 (após ETL executado pelo us
 observatorio-sisu-ufc/
 ├── .github/
 │   └── workflows/
-│       ├── coleta.yml         # coleta diária/manual, issue e versionamento dos dados
-│       └── deploy.yml         # publicação do site estático no Pages
+│       ├── coleta.yml         # coleta, modelos e versionamento dos dados
+│       └── deploy.yml         # publicação de index.html, analise.html, assets e data
 ├── .opencode/
 │   └── skills/
 │       └── cotas-sisu/
 │           └── SKILL.md       # regras rápidas de cotas da UFC
+├── analise/
+│   ├── __init__.py
+│   └── modelos.py             # ARIMA/SARIMA, AICc, validação e JSON derivado
 ├── assets/
+│   ├── analise.css            # estilos específicos da análise avançada
+│   ├── analise.js             # estado, gráficos, helpers e exports da análise avançada
 │   ├── app.js                 # estado, renderização e eventos
+│   ├── estatistica.js         # fonte testável no Node dos helpers embutidos em analise.js
 │   ├── filtros.js             # helpers puros e querystring
 │   └── style.css
 ├── data/
+│   ├── analise_avancada.json  # modelos consumidos pela análise (schema 1.0)
 │   ├── divergencias_coletadas.md
 │   ├── notas_corte.csv        # fonte canônica (27 colunas)
 │   └── notas_corte.json       # consumido pelo dashboard (schema 2.3)
@@ -403,13 +466,19 @@ observatorio-sisu-ufc/
 │   ├── validator.py
 │   └── xlsx_parser.py
 ├── tests/
+│   ├── test_analise.py
+│   ├── test_estatistica.js
 │   ├── test_etl.py
 │   └── test_filtros.js
 ├── .gitignore
 ├── CHANGELOG.md
+├── CONTRIBUTING.md
+├── LICENSE
 ├── README.md
 ├── TODO.md
+├── analise.html
 ├── index.html
+├── requirements-analise.txt
 ├── requirements-bigquery.txt
 └── requirements.txt
 ```
